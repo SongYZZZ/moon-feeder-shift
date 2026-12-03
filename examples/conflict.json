@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "slots": 7,
+  "blocked": [
+    6
+  ],
+  "feeders": [
+    {
+      "id": "USB-A",
+      "width": 2,
+      "starts": [
+        1,
+        2
+      ],
+      "load": 6,
+      "unload": 3,
+      "locked": false
+    },
+    {
+      "id": "USB-C",
+      "width": 2,
+      "starts": [
+        2
+      ],
+      "load": 7,
+      "unload": 3,
+      "locked": false
+    },
+    {
+      "id": "resistor",
+      "width": 1,
+      "starts": [
+        4,
+        5
+      ],
+      "load": 2,
+      "unload": 1,
+      "locked": false
+    },
+    {
+      "id": "fixed",
+      "width": 1,
+      "starts": [
+        7
+      ],
+      "load": 1,
+      "unload": 1,
+      "locked": true
+    }
+  ],
+  "initial": [
+    0,
+    0,
+    5,
+    7
+  ],
+  "jobs": [
+    {
+      "id": "panel-io",
+      "need": [
+        "USB-A",
+        "USB-C",
+        "resistor"
+      ]
+    }
+  ]
+}
