@@ -1,0 +1,29 @@
+name: CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: hustcer/setup-moonbit@v1.22
+        with:
+          version: '0.10.16+b1a0e846e'
+          core-version: '0.10.16+b1a0e846e'
+      - run: moon version --all
+      - run: moon update
+      - run: moon fmt --check
+      - run: moon check --target all --deny-warn
+      - run: moon test --target all --deny-warn
+      - run: moon build --release --deny-warn
+      - run: python scripts/smoke.py --exe _build/native/release/build/cmd/shift/shift.exe
+      - run: python scripts/oracle.py --exe _build/native/release/build/cmd/shift/shift.exe
+      - run: moon info && git diff --exit-code -- '*.mbti'
+      - run: moon package --list

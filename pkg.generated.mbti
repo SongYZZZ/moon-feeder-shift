@@ -19,6 +19,8 @@ pub fn encode_plan(Plan) -> Json
 
 pub fn greedy(Shift) -> Plan raise InputError
 
+pub fn quick(Shift, budget? : Int32) -> Outcome raise InputError
+
 pub fn solve(Shift, budget? : Int32) -> Outcome raise InputError
 
 pub fn validate(Shift) -> Unit raise InputError
