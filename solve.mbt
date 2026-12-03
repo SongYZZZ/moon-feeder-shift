@@ -7,7 +7,7 @@ priv struct Node {
 }
 
 ///|
-/// Only optimal results include a plan. At limit or infeasible, job names
+/// Only successful results include a plan. At limit or infeasible, job names
 /// the layer where search stopped.
 pub(all) struct Outcome {
   status : String

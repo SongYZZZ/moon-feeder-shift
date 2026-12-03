@@ -12,6 +12,7 @@ fn patterns(
   j : Job,
   budget : Int32,
   first_only~ : Bool = false,
+  prefer~ : Array[Int32]? = None,
 ) -> Catalog {
   let out : Catalog = { rows: [], probes: 0, limited: false, }
   let taken = Array::make(s.slots + 1, false)
@@ -27,14 +28,43 @@ fn patterns(
       order.push(i)
     }
   }
-  let valid = s.feeders.mapi((i, _) => {
+  let previous_owner = Array::make(s.slots + 1, -1)
+  if prefer is Some(previous) {
+    for i, p in previous {
+      if p > 0 {
+        for k in p..<(p + s.feeders[i].width) {
+          previous_owner[k] = i
+        }
+      }
+    }
+  }
+  let valid = s.feeders.mapi((i, f) => {
     let a = []
     for x in 1..<(s.slots + 1) {
       if fits(s, i, x) {
         a.push(x)
       }
     }
-    a
+    if prefer is Some(previous) {
+      let ranked : Array[Array[Int32]] = [[], [], []]
+      for p in a {
+        if p == previous[i] {
+          ranked[0].push(p)
+          continue
+        }
+        let mut rank = 1
+        for k in p..<(p + f.width) {
+          if previous_owner[k] >= 0 && previous_owner[k] != i {
+            rank = 2
+            break
+          }
+        }
+        ranked[rank].push(p)
+      }
+      [..ranked[0], ..ranked[1], ..ranked[2]]
+    } else {
+      a
+    }
   })
   order.sort_by((a, b) => valid[a].length().compare(valid[b].length()))
   fn visit(depth : Int32) -> Unit {

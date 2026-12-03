@@ -7,6 +7,7 @@ suberror Usage {
 let help : String =
   #|MoonFeederShift 0.1.0
   #|  solve SHIFT.json [BUDGET]
+  #|  quick SHIFT.json [BUDGET]
   #|  greedy SHIFT.json
   #|  verify SHIFT.json PLAN.json
   #|  sheet SHIFT.json PLAN.json
@@ -90,14 +91,18 @@ async fn run(args : Array[String]) -> Int32 {
       @stdio.stdout.write("0.1.0\n")
       0
     }
-    ["solve", path] | ["solve", path, _] => {
+    ["solve" | "quick", path] | ["solve" | "quick", path, _] => {
       let budget = if args.length() == 3 {
         read_budget(args[2])
       } else {
         500000
       }
       let s = @feeder_shift.decode_shift(read_json(path))
-      let result = @feeder_shift.solve(s, budget~)
+      let result = if args[0] == "solve" {
+        @feeder_shift.solve(s, budget~)
+      } else {
+        @feeder_shift.quick(s, budget~)
+      }
       match result.plan {
         Some(p) => {
           write(@feeder_shift.encode_plan(p))
