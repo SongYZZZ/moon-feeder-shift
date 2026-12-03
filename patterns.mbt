@@ -7,7 +7,12 @@ priv struct Catalog {
 }
 
 ///|
-fn patterns(s : Shift, j : Job, budget : Int32) -> Catalog {
+fn patterns(
+  s : Shift,
+  j : Job,
+  budget : Int32,
+  first_only~ : Bool = false,
+) -> Catalog {
   let out : Catalog = { rows: [], probes: 0, limited: false, }
   let taken = Array::make(s.slots + 1, false)
   let pos = Array::make(s.feeders.length(), 0)
@@ -64,7 +69,7 @@ fn patterns(s : Shift, j : Job, budget : Int32) -> Catalog {
         taken[k] = true
       }
       visit(depth + 1)
-      if out.limited {
+      if out.limited || (first_only && !out.rows.is_empty()) {
         return
       }
       for k in p..<(p + w) {
