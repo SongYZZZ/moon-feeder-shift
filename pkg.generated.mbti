@@ -1,0 +1,122 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "SongYZZZ/moon-feeder-shift"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn arrangements(Shift, Int32) -> Array[Array[Int32]] raise InputError
+
+pub fn decode_plan(String) -> Plan raise InputError
+
+pub fn decode_shift(String) -> Shift raise InputError
+
+pub fn diagnose(Shift, Int32, budget? : Int32) -> Diagnosis raise InputError
+
+pub fn encode_plan(Plan) -> Json
+
+pub fn greedy(Shift) -> Plan raise InputError
+
+pub fn solve(Shift, budget? : Int32) -> Outcome raise InputError
+
+pub fn validate(Shift) -> Unit raise InputError
+
+pub fn verify(Shift, Plan) -> Verification raise InputError
+
+// Errors
+pub suberror InputError {
+  Invalid(String)
+} derive(@debug.Debug)
+pub fn InputError::to_repr(Self) -> @debug.Repr
+
+// Types and methods
+pub(all) struct Action {
+  kind : String
+  feeder : String
+  slot : Int32
+} derive(ToJson, @json.FromJson)
+pub fn Action::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Action::to_json(Self) -> Json
+
+pub(all) struct Diagnosis {
+  status : String
+  job : String
+  conflict : Array[String]
+  minimal : Bool
+  probes : Int32
+} derive(ToJson)
+pub fn Diagnosis::to_json(Self) -> Json
+
+pub(all) struct Feeder {
+  id : String
+  width : Int32
+  starts : Array[Int32]
+  load : Int32
+  unload : Int32
+  locked : Bool
+} derive(ToJson, @json.FromJson)
+pub fn Feeder::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Feeder::to_json(Self) -> Json
+
+pub(all) struct Finding {
+  code : String
+  step : Int32
+  action : Int32
+  detail : String
+} derive(ToJson)
+pub fn Finding::to_json(Self) -> Json
+
+pub(all) struct Job {
+  id : String
+  need : Array[String]
+} derive(ToJson, @json.FromJson)
+pub fn Job::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Job::to_json(Self) -> Json
+
+pub(all) struct Outcome {
+  status : String
+  job : String
+  probes : Int32
+  edges : Int32
+  states : Int32
+  plan : Plan?
+} derive(ToJson)
+pub fn Outcome::to_json(Self) -> Json
+
+pub(all) struct Plan {
+  steps : Array[Step]
+  cost : Int32
+} derive(ToJson, @json.FromJson)
+pub fn Plan::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Plan::to_json(Self) -> Json
+
+pub(all) struct Shift {
+  slots : Int32
+  blocked : Array[Int32]
+  feeders : Array[Feeder]
+  initial : Array[Int32]
+  jobs : Array[Job]
+} derive(ToJson, @json.FromJson)
+pub fn Shift::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Shift::to_json(Self) -> Json
+
+pub(all) struct Step {
+  job : String
+  positions : Array[Int32]
+  actions : Array[Action]
+  cost : Int32
+} derive(ToJson, @json.FromJson)
+pub fn Step::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+pub fn Step::to_json(Self) -> Json
+
+pub(all) struct Verification {
+  cost : Int32?
+  finding : Finding?
+} derive(ToJson)
+pub fn Verification::to_json(Self) -> Json
+
+// Type aliases
+
+// Traits
