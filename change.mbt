@@ -4,7 +4,7 @@ pub(all) struct Action {
   kind : String
   feeder : String
   slot : Int32
-} derive(ToJson, @json.FromJson)
+}
 
 ///|
 pub(all) struct Step {
@@ -12,13 +12,13 @@ pub(all) struct Step {
   positions : Array[Int32]
   actions : Array[Action]
   cost : Int32
-} derive(ToJson, @json.FromJson)
+}
 
 ///|
 pub(all) struct Plan {
   steps : Array[Step]
   cost : Int32
-} derive(ToJson, @json.FromJson)
+}
 
 ///|
 pub extend Action with ToJson::{to_json}

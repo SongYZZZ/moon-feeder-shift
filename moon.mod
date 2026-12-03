@@ -1,6 +1,6 @@
 name = "SongYZZZ/moon-feeder-shift"
 
-version = "0.1.0"
+version = "0.1.1"
 
 repository = "https://github.com/SongYZZZ/moon-feeder-shift"
 

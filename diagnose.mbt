@@ -8,7 +8,7 @@ pub(all) struct Diagnosis {
   conflict : Array[String]
   minimal : Bool
   probes : Int32
-} derive(ToJson)
+}
 
 ///|
 pub extend Diagnosis with ToJson::{to_json}

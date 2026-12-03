@@ -7,14 +7,14 @@ pub(all) struct Feeder {
   load : Int32
   unload : Int32
   locked : Bool
-} derive(@json.FromJson, ToJson)
+}
 
 ///|
 /// All listed feeders must be present. Other feeders may stay on the rack.
 pub(all) struct Job {
   id : String
   need : Array[String]
-} derive(@json.FromJson, ToJson)
+}
 
 ///|
 /// Positions follow feeder declaration order. Zero means off the rack.
@@ -24,12 +24,12 @@ pub(all) struct Shift {
   feeders : Array[Feeder]
   initial : Array[Int32]
   jobs : Array[Job]
-} derive(@json.FromJson, ToJson)
+}
 
 ///|
 pub suberror InputError {
   Invalid(String)
-} derive(@debug.Debug)
+}
 
 ///|
 fn identifier(s : String) -> Bool {

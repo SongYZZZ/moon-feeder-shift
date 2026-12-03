@@ -4,8 +4,10 @@ suberror Usage {
 }
 
 ///|
+const VERSION : String = "0.1.1"
+
+///|
 let help : String =
-  #|MoonFeederShift 0.1.0
   #|  solve SHIFT.json [BUDGET]
   #|  quick SHIFT.json [BUDGET]
   #|  greedy SHIFT.json
@@ -53,7 +55,7 @@ fn read_budget(token : String) -> Int32 raise Usage {
 
 ///|
 async fn write(value : Json) -> Unit {
-  @stdio.stdout.write(value.stringify(indent=2) + "\n")
+  @io.Writer::write(@stdio.stdout, value.stringify(indent=2) + "\n")
 }
 
 ///|
@@ -84,11 +86,11 @@ fn sheet(s : @feeder_shift.Shift, p : @feeder_shift.Plan) -> String {
 async fn run(args : Array[String]) -> Int32 {
   match args {
     [] | ["--help"] => {
-      @stdio.stdout.write(help)
+      @io.Writer::write(@stdio.stdout, "MoonFeederShift \{VERSION}\n" + help)
       0
     }
     ["--version"] => {
-      @stdio.stdout.write("0.1.0\n")
+      @io.Writer::write(@stdio.stdout, VERSION + "\n")
       0
     }
     ["solve" | "quick", path] | ["solve" | "quick", path, _] => {
@@ -134,7 +136,7 @@ async fn run(args : Array[String]) -> Int32 {
         if args[0] == "verify" {
           write(result.to_json())
         } else {
-          @stdio.stdout.write(sheet(s, p))
+          @io.Writer::write(@stdio.stdout, sheet(s, p))
         }
         0
       }
@@ -169,11 +171,12 @@ async fn run(args : Array[String]) -> Int32 {
 }
 
 ///|
-async fn main {
+async fn run_cli() -> Unit {
   let args = @env.args()
   let code = run(args[1:].to_owned()) catch {
     error => {
-      @stdio.stderr.write(
+      @io.Writer::write(
+        @stdio.stderr,
         (
           { "code": Json("input_error"), "detail": Json(error.to_string()) } :
           Json).stringify() +
@@ -187,4 +190,9 @@ async fn main {
   if code != 0 {
     @sys.exit(code)
   }
+}
+
+///|
+fn main {
+  @async.run_async_main(run_cli)
 }

@@ -16,7 +16,7 @@ pub(all) struct Outcome {
   edges : Int32
   states : Int32
   plan : Plan?
-} derive(ToJson)
+}
 
 ///|
 pub extend Outcome with ToJson::{to_json}

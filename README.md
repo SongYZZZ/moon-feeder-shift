@@ -4,7 +4,7 @@ MoonFeederShift 是一个用于 SMT 小批量生产的离线换线工具。输�
 
 ## 运行示例
 
-使用 MoonBit 0.10.16+b1a0e846e 及同版 core。CLI 运行在 Native 后端，核心库另在 JS、Wasm GC 和 Wasm 上执行测试。
+已验证 MoonBit 0.10.16+b1a0e846e 和 1.0.0-rc1+3c0520448，均搭配各自版本的 core。CLI 运行在 Native 后端，核心库另在 JS、Wasm GC 和 Wasm 上执行测试。
 
 ```sh
 moon update
@@ -32,7 +32,7 @@ moon run cmd/shift -- diagnose examples/conflict.json panel-io
 ## 作为库使用
 
 ```sh
-moon add SongYZZZ/moon-feeder-shift@0.1.0
+moon add SongYZZZ/moon-feeder-shift@0.1.1
 ```
 
 在 `moon.pkg` 的 `import` 中加入 `"SongYZZZ/moon-feeder-shift" @shift`。用 `@shift.decode_shift` 读取 schema 1，调用 `@shift.solve` 或 `@shift.quick`，取得 `Outcome.plan` 后用 `@shift.encode_plan` 序列化。`@shift.verify` 也可直接接收 `@shift.decode_plan` 读取的第三方动作单。核心库依赖 MoonBit core。Native CLI 使用 `moonbitlang/async` 和 `moonbitlang/x`。

@@ -30,17 +30,20 @@ pub fn verify(Shift, Plan) -> Verification raise InputError
 // Errors
 pub suberror InputError {
   Invalid(String)
-} derive(@debug.Debug)
+}
 pub fn InputError::to_repr(Self) -> @debug.Repr
+pub impl @debug.Debug for InputError
 
 // Types and methods
 pub(all) struct Action {
   kind : String
   feeder : String
   slot : Int32
-} derive(ToJson, @json.FromJson)
+}
 pub fn Action::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Action::to_json(Self) -> Json
+pub impl ToJson for Action
+pub impl @json.FromJson for Action
 
 pub(all) struct Diagnosis {
   status : String
@@ -48,8 +51,9 @@ pub(all) struct Diagnosis {
   conflict : Array[String]
   minimal : Bool
   probes : Int32
-} derive(ToJson)
+}
 pub fn Diagnosis::to_json(Self) -> Json
+pub impl ToJson for Diagnosis
 
 pub(all) struct Feeder {
   id : String
@@ -58,24 +62,29 @@ pub(all) struct Feeder {
   load : Int32
   unload : Int32
   locked : Bool
-} derive(ToJson, @json.FromJson)
+}
 pub fn Feeder::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Feeder::to_json(Self) -> Json
+pub impl ToJson for Feeder
+pub impl @json.FromJson for Feeder
 
 pub(all) struct Finding {
   code : String
   step : Int32
   action : Int32
   detail : String
-} derive(ToJson)
+}
 pub fn Finding::to_json(Self) -> Json
+pub impl ToJson for Finding
 
 pub(all) struct Job {
   id : String
   need : Array[String]
-} derive(ToJson, @json.FromJson)
+}
 pub fn Job::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Job::to_json(Self) -> Json
+pub impl ToJson for Job
+pub impl @json.FromJson for Job
 
 pub(all) struct Outcome {
   status : String
@@ -84,15 +93,18 @@ pub(all) struct Outcome {
   edges : Int32
   states : Int32
   plan : Plan?
-} derive(ToJson)
+}
 pub fn Outcome::to_json(Self) -> Json
+pub impl ToJson for Outcome
 
 pub(all) struct Plan {
   steps : Array[Step]
   cost : Int32
-} derive(ToJson, @json.FromJson)
+}
 pub fn Plan::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Plan::to_json(Self) -> Json
+pub impl ToJson for Plan
+pub impl @json.FromJson for Plan
 
 pub(all) struct Shift {
   slots : Int32
@@ -100,24 +112,29 @@ pub(all) struct Shift {
   feeders : Array[Feeder]
   initial : Array[Int32]
   jobs : Array[Job]
-} derive(ToJson, @json.FromJson)
+}
 pub fn Shift::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Shift::to_json(Self) -> Json
+pub impl ToJson for Shift
+pub impl @json.FromJson for Shift
 
 pub(all) struct Step {
   job : String
   positions : Array[Int32]
   actions : Array[Action]
   cost : Int32
-} derive(ToJson, @json.FromJson)
+}
 pub fn Step::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
 pub fn Step::to_json(Self) -> Json
+pub impl ToJson for Step
+pub impl @json.FromJson for Step
 
 pub(all) struct Verification {
   cost : Int32?
   finding : Finding?
-} derive(ToJson)
+}
 pub fn Verification::to_json(Self) -> Json
+pub impl ToJson for Verification
 
 // Type aliases
 

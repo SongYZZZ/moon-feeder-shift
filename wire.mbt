@@ -6,12 +6,8 @@ fn parse_document(text : String) -> Json raise InputError {
   if text.length() > DOCUMENT_LIMIT {
     raise Invalid("JSON exceeds 1048576 code units")
   }
-  @json.parse(
-    text,
-    max_nesting_depth=16,
-    reject_duplicate_keys=true,
-    preserve_number_repr=true,
-  ) catch {
+  check_document_depth(text)
+  @json.parse(text, reject_duplicate_keys=true, preserve_number_repr=true) catch {
     e => raise Invalid("JSON syntax: " + e.to_string())
   }
 }

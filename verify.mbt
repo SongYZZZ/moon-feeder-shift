@@ -6,14 +6,14 @@ pub(all) struct Finding {
   step : Int32
   action : Int32
   detail : String
-} derive(ToJson)
+}
 
 ///|
 /// Only a verified plan has a recomputed total.
 pub(all) struct Verification {
   cost : Int32?
   finding : Finding?
-} derive(ToJson)
+}
 
 ///|
 pub extend Finding with ToJson::{to_json}
