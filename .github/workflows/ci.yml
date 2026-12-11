@@ -20,11 +20,13 @@ jobs:
       - run: moon update
       - run: python scripts/acceptance.py --include-default
       - run: python -m pip install 'z3-solver==4.15.4.0'
-      - run: python scripts/reference.py --exe _build/native/release/build/cmd/shift/shift.exe
+      - run: python scripts/reference.py --exe _build/native/release/build/cmd/shift/shift.exe --report _build/reference.json
       - run: git diff --exit-code -- '*.mbti'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: acceptance-results
-          path: _build/acceptance.json
+          path: |
+            _build/acceptance.json
+            _build/reference.json
           if-no-files-found: warn

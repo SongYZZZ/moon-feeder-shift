@@ -30,11 +30,15 @@ def board_bytes(path, digest, directory):
     if directory:
         raw = (directory / Path(path).name).read_bytes()
     else:
-        url = f"https://api.github.com/repos/{REPOSITORY}/contents/{path}?ref={REVISION}"
-        request = Request(url, headers={"Accept": "application/vnd.github+json"})
-        with urlopen(request, timeout=30) as response:
-            document = json.load(response)
-        raw = base64.b64decode(document["content"])
+        raw_url = f"https://raw.githubusercontent.com/{REPOSITORY}/{REVISION}/{path}"
+        try:
+            with urlopen(raw_url, timeout=30) as response:
+                raw = response.read()
+        except OSError:
+            api_url = f"https://api.github.com/repos/{REPOSITORY}/contents/{path}?ref={REVISION}"
+            request = Request(api_url, headers={"Accept": "application/vnd.github+json"})
+            with urlopen(request, timeout=30) as response:
+                raw = base64.b64decode(json.load(response)["content"])
     if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError(f"source hash mismatch for {path}")
     return raw
