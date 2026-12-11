@@ -32,14 +32,14 @@ moon run cmd/shift -- diagnose examples/conflict.json panel-io
 ## 安装已发布版本
 
 ```sh
-moon add SongYZZZ/moon-feeder-shift@0.1.1
+moon add SongYZZZ/moon-feeder-shift@0.1.2
 ```
 
 在 `moon.pkg` 的 `import` 中加入 `"SongYZZZ/moon-feeder-shift" @shift`。用 `@shift.decode_shift` 读取 schema 1，调用 `@shift.solve` 或 `@shift.quick`，取得 `Outcome.plan` 后用 `@shift.encode_plan` 序列化。`@shift.verify` 也可直接接收 `@shift.decode_plan` 读取的第三方动作单。核心库依赖 MoonBit core。Native CLI 使用 `moonbitlang/async` 和 `moonbitlang/x`。
 
 ## 验证
 
-命令行只面向 Native。库示例可以在 Native、JS、Wasm GC 和 Wasm 运行，输出两道工单的最小权重以及独立回放结果。
+从公开仓库克隆源码后，可以复跑验收脚本。命令行只面向 Native。库示例可以在 Native、JS、Wasm GC 和 Wasm 运行，输出两道工单的最小权重以及独立回放结果。
 
 ~~~sh
 moon run --target wasm-gc examples/api_plan
@@ -49,4 +49,4 @@ python scripts/acceptance.py --include-default
 验收脚本使用 Python 3，JS 后端需要 Node.js。它检查格式和公开接口，分别执行四后端的 Debug 和 Release 构建、测试与 API 示例，并运行 Native CLI 冒烟和独立枚举对照。命令退出码写入忽略的构建目录 _build/acceptance.json。
 
 
-仓库提供三个定向回归样例及公开贴装数据的换线实验。实验使用 OpenPnP 的两份开源板文件，18 槽四工单的最优权重为 48，与 Z3 对照一致。供料器编号、可用槽位和权重由使用方输入，动作单供人工复核。[公开数据案例](docs/CASE_STUDY.md) · [第三方来源](THIRD_PARTY_NOTICES.md) · [MIT 许可证](LICENSE)
+仓库提供三个定向回归样例及公开贴装数据的换线实验。实验使用 OpenPnP 的两份开源板文件，18 槽四工单的最优权重为 48，与 Z3 对照一致。供料器编号、可用槽位和权重由使用方输入，动作单供人工复核。[公开数据案例](https://github.com/SongYZZZ/moon-feeder-shift/blob/v0.1.2/docs/CASE_STUDY.md) · [第三方来源](THIRD_PARTY_NOTICES.md) · [MIT 许可证](LICENSE)

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.2 · Unreleased
+## 0.1.2 · 2026-12-11
 
 - Report infeasibility and catalog limits distinctly in the greedy CLI and expose a structured `greedy_outcome` API.
 - Preserve input diagnostics and accept an optional UTF-8 BOM in CLI documents.
