@@ -24,4 +24,6 @@ python scripts/reference.py --exe _build/native/release/build/cmd/shift/shift.ex
 
 全序列规划在第一单把共享电阻装到第 4 槽，给下一单的宽连接器保留第 1 至 2 槽，避免额外卸下和重装。四单依次需要 3、9、3、0 个动作。`verify` 独立复算总权重为 48。Z3 建模每一单的全部在架状态，允许提前装卸，独立检查可行性和最优权重。
 
-2026 年 12 月 11 日在 Windows x64、Intel Core i7-14650HX、Python 3.13.12、MoonBit RC1 Native Release 下，实际样板工单的 CLI 连续运行 9 次，中位 35.226 ms、最大 66.994 ms。Z3 4.15.4 的同一输入建模加求解为 232.829 ms（一次）。CLI 计时含进程启动和 JSON 读写，两条路径的测量边界不同，数字仅用于复现场景。样例脚本同时检查重复执行输出一致。
+2026 年 12 月 11 日在 Windows x64、Intel Core i7-14650HX、Python 3.13.12、MoonBit RC1 Native Release 下，实际样板工单的 CLI 连续运行 9 次，中位 28.856 ms、最大 52.019 ms。Z3 4.15.4 的同一输入建模加求解为 208.186 ms（一次）。CLI 计时含进程启动和 JSON 读写，两条路径的测量边界不同，数字仅用于复现场景。样例脚本同时检查重复执行输出一致。
+
+另对同一输入独立启动 Native Release CLI 9 次，在进程运行中以约 1 ms 的间隔读取 Windows PeakWorkingSet64。最大观测值为 6,807,552 字节（约 6.49 MiB），属于采样结果。
