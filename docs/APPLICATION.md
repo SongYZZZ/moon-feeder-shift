@@ -16,10 +16,10 @@
 - **核对现场修改的动作单。** 线长对四工单样例生成拆装清单后，使用 `verify` 检查编辑结果。原单复算成本为 27。若漏掉卸下二极管供料器的操作，回放会定位第三单第 2 个动作和被占用的第 5 槽。
 - **定位新工单无法装料的原因。** 工艺员录入两只宽供料器与其他必需物料，运行 `diagnose`。冲突样例把问题缩小到 `USB-A` 与 `USB-C`，可据此检查两者的允许起始槽。
 
-**5、核心功能**　校验供料架和工单，在搜索限额内求解最小拆装成本，并提供快速排位、逐单贪心、冲突诊断、动作单回放和文本导出。公开版本为 `0.1.1`。本地候选 `0.1.2` 修正了逐单贪心的无解退出码，补齐输入错误详情，四个后端各通过 38 项测试，259 个小规模案例的独立枚举结果一致。
+**5、核心功能**　校验供料架和工单，在搜索限额内求解最小拆装成本，并提供快速排位、逐单贪心、冲突诊断、动作单回放和文本导出。已发布的 `0.1.2` 能区分无解、超限和输入错误，四个后端各通过 38 项测试，259 个小规模案例的独立枚举结果一致。
 
 **6、项目性质**　原创 MoonBit 项目，采用 MIT 许可证。
 
 **7、来源说明**　供料架模型、算法和数据格式为独立实现。公开案例的元件需求取自 OpenPnP 的 `EAT001` 和 `pnp-test` 板文件。槽位和拆装权重为实验设定。[OpenPnP 样板](https://github.com/openpnp/openpnp/tree/5bd404cfc70f34103a3ca0fbb6b50c2b465f407c/samples)
 
-**8、GitHub 仓库**　公开默认分支为 `main`，`v0.1.1` 的发布提交含 13 次有效开发提交。[项目仓库](https://github.com/SongYZZZ/moon-feeder-shift) · [Mooncakes 0.1.1](https://mooncakes.io/docs/SongYZZZ/moon-feeder-shift%400.1.1)
+**8、GitHub 仓库**　公开默认分支为 `main`，截至 `v0.1.2` 共 21 次开发和验证提交。[项目仓库](https://github.com/SongYZZZ/moon-feeder-shift) · [GitHub 发布](https://github.com/SongYZZZ/moon-feeder-shift/releases/tag/v0.1.2) · [Mooncakes 0.1.2](https://mooncakes.io/docs/SongYZZZ/moon-feeder-shift%400.1.2)

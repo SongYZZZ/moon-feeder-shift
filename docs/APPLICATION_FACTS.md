@@ -5,9 +5,9 @@
 | 核对项 | 可复核事实 |
 | --- | --- |
 | 项目与参赛者 | MoonFeederShift，宋永振（SongYZZZ），原创 MoonBit 项目，MIT 许可证。 |
-| 公开仓库 | [SongYZZZ/moon-feeder-shift](https://github.com/SongYZZZ/moon-feeder-shift)，默认分支 `main`。公开包是 `0.1.1`，本地候选 `0.1.2` 通过本次工程验证，等待对应公开发布证据。 |
+| 公开仓库及包 | 默认分支为 `main`。`v0.1.2` 对应 `81392cfb502cff66a5b89719b90820b8f309d68e`，截至该发布提交共 21 次开发和验证提交。注册表归档的 36 个文件与发布提交逐字节一致。[GitHub 仓库](https://github.com/SongYZZZ/moon-feeder-shift) · [GitHub 发布](https://github.com/SongYZZZ/moon-feeder-shift/releases/tag/v0.1.2) · [Mooncakes 0.1.2](https://mooncakes.io/docs/SongYZZZ/moon-feeder-shift%400.1.2) |
 | 项目解决的问题 | 单条供料架、固定工单顺序、实物供料器和可用槽位已知时，计算有序拆装动作并复核人工变更。 |
-| 可用证据 | 38 项测试在四个后端各通过，259 个小规模独立穷举一致。源码候选使用 MoonBit 1.0 RC1 和 0.10.16 复测。本地结果与公开 0.1.1 的安装记录应分别引用。 |
+| 可用证据 | MoonBit 1.0 RC1 的发布提交通过远程 CI。四个后端各通过 38 项测试，259 个小规模案例的独立穷举均一致。新的独立模块从 Mooncakes 安装 `0.1.2`，四个后端均执行求解、序列化、回放及无解检查。[发布 CI](https://github.com/SongYZZZ/moon-feeder-shift/actions/runs/48738762922) |
 
 ## 三类场景的取证入口
 
