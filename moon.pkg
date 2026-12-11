@@ -2,3 +2,7 @@ import {
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
 }
+
+import {
+  "SongYZZZ/moon-feeder-shift" @shift,
+} for "test"

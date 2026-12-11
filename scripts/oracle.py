@@ -149,6 +149,7 @@ def budget_cases(exe, path):
     )
     path.write_text(json.dumps(dense), encoding="utf-8")
     assert json.loads(invoke(exe, 3, "solve", path).stdout)["status"] == "limit"
+    assert json.loads(invoke(exe, 3, "greedy", path).stdout)["status"] == "limit"
     assert json.loads(invoke(exe, 0, "diagnose", path, "dense").stdout)["status"] == "feasible"
     plan = json.loads(invoke(exe, 0, "quick", path).stdout)
     assert plan["cost"] == 800_000

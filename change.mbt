@@ -106,30 +106,79 @@ fn change(s : Shift, j : Job, a : Array[Int32], b : Array[Int32]) -> Step {
 }
 
 ///|
-/// Minimize immediate cost only. First enumerated placement breaks ties.
-pub fn greedy(s : Shift) -> Plan raise InputError {
+fn greedy_status(
+  status : String,
+  job : String,
+  probes : Int32,
+  edges : Int32,
+  completed_jobs : Int32,
+  plan : Plan?,
+) -> Outcome {
+  { status, job, probes, edges, states: completed_jobs + 1, plan, }
+}
+
+///|
+/// Minimize each transition independently, distinguishing infeasibility from
+/// reaching the catalog limit. A feasible result does not certify optimality.
+pub fn greedy_outcome(s : Shift) -> Outcome raise InputError {
   validate(s)
-  let mut prev = s.initial
+  let mut previous = s.initial
   let steps = []
   let mut cost = 0
-  for i, j in s.jobs {
-    let candidates = arrangements(s, i)
-    if candidates.is_empty() {
-      raise Invalid(j.id + " has no arrangement")
+  let mut probes = 0
+  let mut edges = 0
+  for job in s.jobs {
+    let catalog = patterns(s, job, 1000000)
+    probes += catalog.probes
+    if catalog.limited {
+      return greedy_status("limit", job.id, probes, edges, steps.length(), None)
     }
-    let mut best = retain(s, prev, candidates[0])
-    let mut low = price(s, prev, best)
-    for row in candidates {
-      let b = retain(s, prev, row)
-      let n = price(s, prev, b)
-      if n < low {
-        best = b
-        low = n
+    if catalog.rows.is_empty() {
+      return greedy_status(
+        "infeasible",
+        job.id,
+        probes,
+        edges,
+        steps.length(),
+        None,
+      )
+    }
+    let mut best = retain(s, previous, catalog.rows[0])
+    let mut low = price(s, previous, best)
+    for index in 1..<catalog.rows.length() {
+      let positions = retain(s, previous, catalog.rows[index])
+      let weight = price(s, previous, positions)
+      if weight < low {
+        best = positions
+        low = weight
       }
     }
-    steps.push(change(s, j, prev, best))
+    edges += catalog.rows.length()
+    steps.push(change(s, job, previous, best))
     cost += low
-    prev = best
+    previous = best
   }
-  { steps, cost, }
+  greedy_status(
+    "feasible",
+    "",
+    probes,
+    edges,
+    steps.length(),
+    Some({ steps, cost, }),
+  )
+}
+
+///|
+/// Minimize immediate cost only. First enumerated placement breaks ties.
+pub fn greedy(s : Shift) -> Plan raise InputError {
+  let result = greedy_outcome(s)
+  match result.plan {
+    Some(plan) => plan
+    None =>
+      if result.status == "limit" {
+        raise Invalid("enumeration limit")
+      } else {
+        raise Invalid(result.job + " has no arrangement")
+      }
+  }
 }

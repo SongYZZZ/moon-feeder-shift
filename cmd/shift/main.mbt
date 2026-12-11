@@ -4,7 +4,7 @@ suberror Usage {
 }
 
 ///|
-const VERSION : String = "0.1.1"
+const VERSION : String = "0.1.2"
 
 ///|
 let help : String =
@@ -32,7 +32,7 @@ async fn read_json(path : String) -> String {
   if file.size() != size {
     raise Usage("input size changed during read")
   }
-  @utf8.decode(bytes)
+  @utf8.decode(bytes, ignore_bom=true)
 }
 
 ///|
@@ -83,6 +83,24 @@ fn sheet(s : @feeder_shift.Shift, p : @feeder_shift.Plan) -> String {
 }
 
 ///|
+async fn write_plan(result : @feeder_shift.Outcome) -> Int32 {
+  match result.plan {
+    Some(plan) => {
+      write(@feeder_shift.encode_plan(plan))
+      0
+    }
+    None => {
+      write(result.to_json())
+      if result.status == "infeasible" {
+        1
+      } else {
+        3
+      }
+    }
+  }
+}
+
+///|
 async fn run(args : Array[String]) -> Int32 {
   match args {
     [] | ["--help"] => {
@@ -105,25 +123,12 @@ async fn run(args : Array[String]) -> Int32 {
       } else {
         @feeder_shift.quick(s, budget~)
       }
-      match result.plan {
-        Some(p) => {
-          write(@feeder_shift.encode_plan(p))
-          0
-        }
-        None => {
-          write(result.to_json())
-          if result.status == "infeasible" {
-            1
-          } else {
-            3
-          }
-        }
-      }
+      write_plan(result)
     }
     ["greedy", path] => {
       let s = @feeder_shift.decode_shift(read_json(path))
-      write(@feeder_shift.encode_plan(@feeder_shift.greedy(s)))
-      0
+      let result = @feeder_shift.greedy_outcome(s)
+      write_plan(result)
     }
     ["verify" | "sheet", path, plan_path] => {
       let s = @feeder_shift.decode_shift(read_json(path))
@@ -175,11 +180,14 @@ async fn run_cli() -> Unit {
   let args = @env.args()
   let code = run(args[1:].to_owned()) catch {
     error => {
+      let detail = match error {
+        Usage(message) => message
+        @feeder_shift.Invalid(message) => message
+        _ => error.to_string()
+      }
       @io.Writer::write(
         @stdio.stderr,
-        (
-          { "code": Json("input_error"), "detail": Json(error.to_string()) } :
-          Json).stringify() +
+        ({ "code": Json("input_error"), "detail": Json(detail) } : Json).stringify() +
         "\n",
       ) catch {
         _ => ()

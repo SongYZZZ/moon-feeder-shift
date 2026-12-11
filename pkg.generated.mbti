@@ -15,9 +15,11 @@ pub fn decode_shift(String) -> Shift raise InputError
 
 pub fn diagnose(Shift, Int32, budget? : Int32) -> Diagnosis raise InputError
 
-pub fn encode_plan(Plan) -> Json
+pub fn encode_plan(Plan) -> @json.Json
 
 pub fn greedy(Shift) -> Plan raise InputError
+
+pub fn greedy_outcome(Shift) -> Outcome raise InputError
 
 pub fn quick(Shift, budget? : Int32) -> Outcome raise InputError
 
@@ -40,10 +42,10 @@ pub(all) struct Action {
   feeder : String
   slot : Int32
 }
-pub fn Action::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
-pub fn Action::to_json(Self) -> Json
-pub impl ToJson for Action
+pub fn Action::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn Action::to_json(Self) -> @json.Json
 pub impl @json.FromJson for Action
+pub impl @json.ToJson for Action
 
 pub(all) struct Diagnosis {
   status : String
@@ -52,8 +54,8 @@ pub(all) struct Diagnosis {
   minimal : Bool
   probes : Int32
 }
-pub fn Diagnosis::to_json(Self) -> Json
-pub impl ToJson for Diagnosis
+pub fn Diagnosis::to_json(Self) -> @json.Json
+pub impl @json.ToJson for Diagnosis
 
 pub(all) struct Feeder {
   id : String
@@ -63,10 +65,10 @@ pub(all) struct Feeder {
   unload : Int32
   locked : Bool
 }
-pub fn Feeder::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
-pub fn Feeder::to_json(Self) -> Json
-pub impl ToJson for Feeder
+pub fn Feeder::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn Feeder::to_json(Self) -> @json.Json
 pub impl @json.FromJson for Feeder
+pub impl @json.ToJson for Feeder
 
 pub(all) struct Finding {
   code : String
@@ -74,17 +76,17 @@ pub(all) struct Finding {
   action : Int32
   detail : String
 }
-pub fn Finding::to_json(Self) -> Json
-pub impl ToJson for Finding
+pub fn Finding::to_json(Self) -> @json.Json
+pub impl @json.ToJson for Finding
 
 pub(all) struct Job {
   id : String
   need : Array[String]
 }
-pub fn Job::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
-pub fn Job::to_json(Self) -> Json
-pub impl ToJson for Job
+pub fn Job::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn Job::to_json(Self) -> @json.Json
 pub impl @json.FromJson for Job
+pub impl @json.ToJson for Job
 
 pub(all) struct Outcome {
   status : String
@@ -94,17 +96,17 @@ pub(all) struct Outcome {
   states : Int32
   plan : Plan?
 }
-pub fn Outcome::to_json(Self) -> Json
-pub impl ToJson for Outcome
+pub fn Outcome::to_json(Self) -> @json.Json
+pub impl @json.ToJson for Outcome
 
 pub(all) struct Plan {
   steps : Array[Step]
   cost : Int32
 }
-pub fn Plan::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
-pub fn Plan::to_json(Self) -> Json
-pub impl ToJson for Plan
+pub fn Plan::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn Plan::to_json(Self) -> @json.Json
 pub impl @json.FromJson for Plan
+pub impl @json.ToJson for Plan
 
 pub(all) struct Shift {
   slots : Int32
@@ -113,10 +115,10 @@ pub(all) struct Shift {
   initial : Array[Int32]
   jobs : Array[Job]
 }
-pub fn Shift::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
-pub fn Shift::to_json(Self) -> Json
-pub impl ToJson for Shift
+pub fn Shift::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn Shift::to_json(Self) -> @json.Json
 pub impl @json.FromJson for Shift
+pub impl @json.ToJson for Shift
 
 pub(all) struct Step {
   job : String
@@ -124,17 +126,17 @@ pub(all) struct Step {
   actions : Array[Action]
   cost : Int32
 }
-pub fn Step::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
-pub fn Step::to_json(Self) -> Json
-pub impl ToJson for Step
+pub fn Step::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn Step::to_json(Self) -> @json.Json
 pub impl @json.FromJson for Step
+pub impl @json.ToJson for Step
 
 pub(all) struct Verification {
   cost : Int32?
   finding : Finding?
 }
-pub fn Verification::to_json(Self) -> Json
-pub impl ToJson for Verification
+pub fn Verification::to_json(Self) -> @json.Json
+pub impl @json.ToJson for Verification
 
 // Type aliases
 

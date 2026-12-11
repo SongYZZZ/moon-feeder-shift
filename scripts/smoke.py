@@ -24,10 +24,17 @@ def run(exe, work):
     conflict = EXAMPLES / "conflict.json"
     plan_path = work / "plan.json"
 
-    assert invoke(exe, 0, "--version").stdout.strip() == "0.1.1"
+    assert invoke(exe, 0, "--version").stdout.strip() == "0.1.2"
     optimum = json.loads(invoke(exe, 0, "solve", lookahead).stdout)
     greedy = json.loads(invoke(exe, 0, "greedy", lookahead).stdout)
     assert (optimum["cost"], greedy["cost"]) == (6, 11)
+    assert "diagnose" in invoke(exe, 0, "--help").stdout
+    assert json.loads(invoke(exe, 0, "quick", lookahead).stdout)["cost"] >= optimum["cost"]
+    assert json.loads(invoke(exe, 0, "diagnose", lookahead, "logic").stdout)["status"] == "feasible"
+
+    bom_input = work / "input-with-bom.json"
+    bom_input.write_bytes(b"\xef\xbb\xbf" + lookahead.read_bytes())
+    assert json.loads(invoke(exe, 0, "solve", bom_input).stdout) == optimum
 
     plan_path.write_text(invoke(exe, 0, "solve", short_run).stdout, encoding="utf-8")
     report = json.loads(invoke(exe, 0, "verify", short_run, plan_path).stdout)
@@ -52,6 +59,14 @@ def run(exe, work):
     report = json.loads(invoke(exe, 1, "diagnose", conflict, "panel-io").stdout)
     assert report["minimal"] and report["conflict"] == ["USB-A", "USB-C"], report
     assert json.loads(invoke(exe, 1, "solve", conflict).stdout)["status"] == "infeasible"
+    baseline = json.loads(invoke(exe, 1, "greedy", conflict).stdout)
+    assert baseline["status"] == "infeasible" and baseline["job"] == "panel-io"
+    malformed = work / "wrong-schema.json"
+    malformed.write_text('{"schema":2,"slots":3,"blocked":[],"feeders":[],"initial":[],"jobs":[]}', encoding="utf-8")
+    error = json.loads(invoke(exe, 2, "solve", malformed).stderr)
+    assert error == {"code": "input_error", "detail": "expected schema 1"}, error
+    error = json.loads(invoke(exe, 2, "solve", lookahead, "0").stderr)
+    assert "1..2000000" in error["detail"], error
     assert json.loads(invoke(exe, 3, "solve", lookahead, 1).stdout)["status"] == "limit"
     assert json.loads(invoke(exe, 3, "diagnose", conflict, "panel-io", 1).stdout)["status"] == "limit"
     assert json.loads(invoke(exe, 2, "solve", lookahead, "1.0").stderr)["code"] == "input_error"
