@@ -4,7 +4,7 @@ MoonFeederShift 是一个用于 SMT 小批量生产的离线换线工具。输�
 
 ## 运行示例
 
-源码验收使用 MoonBit 1.0.0-rc1+3c0520448 和同版 core。CLI 运行在 Native 后端，核心库另在 JS、Wasm GC 和 Wasm 上执行测试。
+源码验收使用官方最新稳定工具链 MoonBit `1.0.0-rc2+ca74ebe6d`（同时兼容 `1.0.0-rc1+3c0520448`）及同版 core。CLI 运行在 Native 后端，核心库另在 JS、Wasm GC 和 Wasm 上执行测试。
 
 ```sh
 moon update
@@ -27,12 +27,12 @@ moon run cmd/shift -- diagnose examples/conflict.json panel-io
 | `sheet SHIFT PLAN` | 回放校验通过后打印按工单分组的文本操作清单 |
 | `diagnose SHIFT JOB [BUDGET]` | 给出该工单的可行性或冲突供料器，并标明冲突集是否已经逐项缩减 |
 
-退出码 `0` 表示成功，`1` 表示已证实无可行摆法或动作单未通过回放，`2` 表示输入、文件或用法错误，`3` 表示有界搜索达到上限。接口和数据字段见[模型说明](https://github.com/SongYZZZ/moon-feeder-shift/blob/main/docs/MODEL.md)。
+退出码 `0` 表示成功，`1` 表示已证实无可行摆法或动作单未通过回放，`2` 表示输入、文件或用法错误，`3` 表示有界搜索达到上限。接口和数据字段见 [模型说明](https://github.com/SongYZZZ/moon-feeder-shift/blob/main/docs/MODEL.md)。
 
 ## 安装已发布版本
 
 ```sh
-moon add SongYZZZ/moon-feeder-shift@0.1.2
+moon add SongYZZZ/moon-feeder-shift@0.1.3
 ```
 
 在 `moon.pkg` 的 `import` 中加入 `"SongYZZZ/moon-feeder-shift" @shift`。用 `@shift.decode_shift` 读取 schema 1，调用 `@shift.solve` 或 `@shift.quick`，取得 `Outcome.plan` 后用 `@shift.encode_plan` 序列化。`@shift.verify` 也可直接接收 `@shift.decode_plan` 读取的第三方动作单。核心库依赖 MoonBit core。Native CLI 使用 `moonbitlang/async` 和 `moonbitlang/x`。
@@ -49,4 +49,4 @@ python scripts/acceptance.py --include-default
 验收脚本使用 Python 3，JS 后端需要 Node.js。它检查格式和公开接口，分别执行四后端的 Debug 和 Release 构建、测试与 API 示例，并运行 Native CLI 冒烟和独立枚举对照。命令退出码写入忽略的构建目录 _build/acceptance.json。
 
 
-仓库提供三个定向回归样例及公开贴装数据的换线实验。实验使用 OpenPnP 的两份开源板文件，18 槽四工单的最优权重为 48，与 Z3 对照一致。供料器编号、可用槽位和权重由使用方输入，动作单供人工复核。[公开数据案例](https://github.com/SongYZZZ/moon-feeder-shift/blob/v0.1.2/docs/CASE_STUDY.md) · [第三方来源](THIRD_PARTY_NOTICES.md) · [MIT 许可证](LICENSE)
+仓库提供三个定向回归样例及公开贴装数据的换线实验。实验使用 OpenPnP 的两份开源板文件，18 槽四工单的最优权重为 48，与 Z3 对照一致。供料器编号、可用槽位和权重由使用方输入，动作单供人工复核。[公开数据案例](https://github.com/SongYZZZ/moon-feeder-shift/blob/main/docs/CASE_STUDY.md) · [符合性矩阵](https://github.com/SongYZZZ/moon-feeder-shift/blob/main/docs/CONFORMANCE.md) · [终审验收报告](https://github.com/SongYZZZ/moon-feeder-shift/blob/main/docs/ACCEPTANCE_REPORT.md) · [第三方来源](THIRD_PARTY_NOTICES.md) · [MIT 许可证](LICENSE)

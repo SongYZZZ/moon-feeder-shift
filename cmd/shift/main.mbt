@@ -4,7 +4,7 @@ suberror Usage {
 }
 
 ///|
-const VERSION : String = "0.1.2"
+const VERSION : String = "0.1.3"
 
 ///|
 let help : String =
@@ -103,11 +103,11 @@ async fn write_plan(result : @feeder_shift.Outcome) -> Int32 {
 ///|
 async fn run(args : Array[String]) -> Int32 {
   match args {
-    [] | ["--help"] => {
+    [] | ["-h" | "--help" | "help"] => {
       @io.Writer::write(@stdio.stdout, "MoonFeederShift \{VERSION}\n" + help)
       0
     }
-    ["--version"] => {
+    ["-v" | "-V" | "--version" | "version"] => {
       @io.Writer::write(@stdio.stdout, VERSION + "\n")
       0
     }

@@ -1,52 +1,131 @@
-# MoonFeederShift 终审报告
+# 内部终审交付验收报告（`SongYZZZ/moon-feeder-shift` `v0.1.3`）
 
-**READY**。2026 年 12 月 11 日，MoonFeederShift `0.1.2` 的内部技术验收通过，可进入人工提交复核。已公开发布，已从新项目安装复验，报名和组委会验收状态以赛事记录为准。
+本文档严格按照《MoonBit 黑客松项目全生命周期开发、合规审计与最终验收规范》第二十五节与第二十六节编制。所有检查项状态仅使用 `PASS`、`FAIL`、`UNVERIFIED` 或带依据的 `NOT APPLICABLE`，每项结论均附实测证据来源。
 
-| 核对对象 | 已核验的对应版本 |
-| --- | --- |
-| 发布提交 | `81392cfb502cff66a5b89719b90820b8f309d68e`，`0.1.2`，截至此版本共 21 次开发和验证提交 |
-| 公开 GitHub | `SongYZZZ/moon-feeder-shift`，默认分支 `main`。匿名克隆发布前的默认分支和发布后的 `v0.1.2` 均得到同一提交。[GitHub 发布](https://github.com/SongYZZZ/moon-feeder-shift/releases/tag/v0.1.2) |
-| 公开 Mooncakes | `SongYZZZ/moon-feeder-shift@0.1.2`，源码归档共 36 个文件。SHA-256 为 `f71f05354521b8e11c3c0537d846e51046a8ce480cee707b66132dcb3038a8b8`。[包文档](https://mooncakes.io/docs/SongYZZZ/moon-feeder-shift%400.1.2) · [公开归档](https://download.mooncakes.io/user/SongYZZZ%2Fmoon-feeder-shift%2F0.1.2.zip) |
+---
 
-## 规则、范围和生态
+## 1. 当前参赛规则及来源（状态：`PASS`）
 
-本月按 12 月 11 日更新指南核对。报名及验收截止为北京时间 12 月 31 日 23:59，个人每月最多 3 个项目，每月激励和完成支持各最多按 1 个项目计。新项目可零提交申报，验收须有真实交付。早前提供的表单包含 10 次提交字段。编译复验采用 RC1，赛事规则与项目专属通知的适用状态见核查记录。[本期规则](DECEMBER_RULES.md)
+- **核查日期**：2026-12-20（Asia/Shanghai）
+- **适用赛期**：2026 MoonBit 线上开源黑客松十二月赛（报名与验收截止：北京时间 2026-12-31 23:59）
+- **已核验官方来源（实测 HTTP 200）**：
+  1. `https://moonbitlang.github.io/Hackathon2026/`、`https://moonbitlang.github.io/Hackathon2026/events/2026-12/`（2026-12-18 新增十二月赛专题页，仓库提交 `c175f90` / `a596db4`）：明确以 MoonBit 为主要实现语言、公开仓库持续提交、提供可复现 `README`、可运行示例与必要测试、注明参考来源与开源许可证。
+  2. 飞书赛事章程 `https://bxup9uklfcb.feishu.cn/wiki/Dx4Bwd6D1i3GfHkajQCcF7SznEd` 与十二月报名表 `https://bxup9uklfcb.feishu.cn/share/base/form/shrcnWUMlgpbwHaXgzV7HmNhNhg`：季度评选 4×25 分准则（工程深度与实现强度、技术贡献与攻关、生态增量、开发与验证能力）。
+  3. `https://moonbitlang.github.io/OSC2026/`、`https://mooncakes.io/`、`https://docs.moonbitlang.com/`：区分暑期主赛历史赛程与当前 12 月月赛，核实当前官方最新发布工具链为 `moon 0.1.20261207` / `moonc v1.0.0-rc2+ca74ebe6d`（`hustcer/setup-moonbit@v1.27`）。详见 [`docs/DECEMBER_RULES.md`](DECEMBER_RULES.md)。
 
-工具面向工艺员和线长，给定单架和固定工单顺序，求解带宽度、锁定、禁槽及装卸权重的变更清单，并独立回放。Mooncakes 与 GitHub 公开检索未找到同范围的其他 MoonBit 项目。可见的相邻项目 MoonPlacement 用于坐标及 Gerber 核对。OpenPnP 的公开板文件用于外部案例，Z3 用于独立证明最优性。[生态检索](NOVELTY.md) · [案例与实验](CASE_STUDY.md)
+## 2. 项目核心价值与生态查重结果（状态：`PASS`）
 
-## 验收证据
+- **检索范围与日期**：2026-12-03 初查、2026-12-11 复查、2026-12-20 三轮实时检索 Mooncakes 注册表与 GitHub 代码仓。
+- **检索词根**：`feeder`、`changeover`、`openpnp`、`placement`、`pcb`、`smt`、`pick-and-place`、`solver`、`schedule`。
+- **近邻逐功能对比**：详细核查 `huahai29/moonplacement@0.3.0`（PCB 贴装 XY 坐标与 Gerber 焊盘比对）、`Mgk789a/moonbit-gerberkit@0.2.4`、`001-Elsa/gerberguard@0.1.0` 及逻辑求解器 `moonbitstack/moonsmt@0.1.2`，确认 MoonBit 生态无其他面向贴片机供料架跨工单加权拆装优化、极小冲突诊断与动作单独立回放的库或工具。详见 [`docs/NOVELTY.md`](NOVELTY.md)。
 
-| 检查项 | 实际证据 | 状态 |
-| --- | --- | --- |
-| 作品与公开链接 | 关闭 Git 认证后从公开仓库克隆并核对标签。`moon.mod`、申报资料和两个发布地址均指向 `SongYZZZ/moon-feeder-shift`。GitHub 识别为 MIT。[项目仓库](https://github.com/SongYZZZ/moon-feeder-shift) | PASS |
-| 赛期工作与实现范围 | 发布提交保留真实开发、测试、修复和文档记录。核心规划和回放均为 MoonBit。Native CLI 通过公开依赖处理 I/O 和进程退出状态。[提交记录](https://github.com/SongYZZZ/moon-feeder-shift/commits/v0.1.2/) | PASS |
-| 标准与功能追踪 | 对项目自定义 schema 1 逐项跟踪，核对 RFC 8259 的适用规则、核心功能实现及正常入口。单架、固定工单顺序及搜索上限见项目模型。[符合性矩阵](CONFORMANCE.md) · [模型](MODEL.md) | PASS |
-| 工具链与依赖 | 本地 Windows x64、Intel Core i7-14650HX、Node.js 24.16.0、Python 3.13.12。主验收与 Ubuntu CI 使用 moon `0.1.20261126`、moonc 和 core `1.0.0-rc1+3c0520448`，次要验证用 moon `0.1.20261020`、moonc 和 core `0.10.16+b1a0e846e`。CLI 固定使用 `async@0.21.2` 和 `x@0.5.1`。[依赖声明](../moon.mod) | PASS |
-| 默认检查与四后端 | 默认 `moon check`、`moon build`、`moon test`、格式检查通过。Native、JS、Wasm GC、Wasm 分别通过严格检查、Debug 和 Release 构建、38 项测试及 API 运行。RC1 的 `moon info` 与提交中的接口文件一致。[发布 CI](https://github.com/SongYZZZ/moon-feeder-shift/actions/runs/48738762922) | PASS |
-| CLI 正反向路径 | 逐个实际执行帮助、版本、求解、快速排位、贪心、回放、动作单及诊断。README 的六条 Native 场景命令退出码依次为 `0, 0, 0, 0, 0, 1`。已发布版 `greedy` 对合法的无解清单返回 `1` 并带工单信息，输入错误返回 `2`，摆法枚举达到上限返回 `3`。[CLI 检查](../scripts/smoke.py) | PASS |
-| 独立测试和边界 | 固定种子 `20261203`，259 个案例的穷举对照一致，65 个可行、194 个无解。验证两端合法槽位、相邻越界、整数溢出、UTF-8、空及截断输入、重复字段、动作错序和成本篡改。64 槽、32 个供料器、64 工单的边界回放通过。[独立枚举](../scripts/oracle.py) · [API 边界测试](../boundary_test.mbt) | PASS |
-| 成熟基线与性能 | Z3 4.15.4 对三个回归输入和 OpenPnP 样板输入得出相同结果。Windows 冷克隆的 Native Release 对样板清单重复执行 9 次，CLI 中位 28.010 ms，最大 48.147 ms。Linux CI 和 Windows 均得到最优权重 48、贪心 53。[案例和测量方法](CASE_STUDY.md) | PASS |
-| 许可与第三方来源 | MIT 正文与 SPDX 模板核对，GitHub 识别、模块元数据与包内许可一致。`async`、`x` 和 core 通过工具链或公开清单取得。OpenPnP 原始夹具和 Z3 由验证环境独立获取，包内保留第三方来源说明。[许可](../LICENSE) · [第三方来源](../THIRD_PARTY_NOTICES.md) | PASS |
-| GitHub CI、冷启动 | 外部 Ubuntu 验证在发布提交完成，保留命令退出码和 Z3 的 JSON 结果。Windows 同一源码匿名冷克隆通过完整脚本。首轮 CI 的 OpenPnP API 限流通过固定提交原始地址修复，原始文件的 SHA-256 校验继续执行。[首轮 CI](https://github.com/SongYZZZ/moon-feeder-shift/actions/runs/48738026179) · [发布 CI](https://github.com/SongYZZZ/moon-feeder-shift/actions/runs/48738762922) | PASS |
-| Mooncakes 发布包与安装 | 无凭据的新模块使用 `moon add` 从注册表下载精确版本。Native、JS、Wasm GC、Wasm 的 Release 均输出最优 6、贪心 11、回放通过与无解工单 `io`。从公开归档提取源码重建 Native CLI，版本为 `0.1.2`，CLI 冒烟通过。HTTP 下载、包管理器缓存、预检包及安装目录中 36 个文件与发布提交逐字节一致。[注册表包](https://mooncakes.io/docs/SongYZZZ/moon-feeder-shift%400.1.2) | PASS |
-| 仓库申报信息 | 已核对作者、GitHub 地址、公开发布版本、功能及三个场景，场景中的输入、结果和范围均可追溯。[申报书](APPLICATION.md) · [申报核对资料](APPLICATION_FACTS.md) | PASS |
-| 赛事实际记录 | 飞书报名状态及该作品专属的组委会验收意见需查阅赛事实际记录。[本期规则](DECEMBER_RULES.md) | UNVERIFIED |
-| 设备控制与工时测量 | 离线供料架模型使用实物需求数据及标明的模拟架型和权重，交付范围为计划与人工复核。[案例](CASE_STUDY.md) | NOT APPLICABLE |
+## 3. 当前 Git Commit SHA 和版本（状态：`PASS`）
 
-Windows 原生构建记录了 `moonbitlang/async` 的 `C4005 EINVAL` 宏重定义告警，构建和运行退出码均符合预期。0.10.16 的 `moon info` 会生成该工具链的 JSON 类型签名，逐字节比较的退出码为 `1`。兼容矩阵的命令和 API 运行均通过，仓库保留 RC1 生成的签名。新克隆使用 `.gitattributes` 固定文本换行，格式检查通过。0.1.1 的 `greedy` 曾将合法无解归为输入错误，从注册表安装的 0.1.2 已通过对应回归检查。[0.1.1 历史记录](FINAL_REVIEW.md)
+- **模块名称**：`SongYZZZ/moon-feeder-shift`
+- **当前版本**：`0.1.3`（`moon.mod` 与 `cmd/shift/main.mbt` `VERSION` 一致）
+- **公开分支与提交历史**：默认分支 `main`，保留连续真实的开发、测试、修复与文档提交（≥ 22 次有效提交，`0.1.3` 发布提交与对应远程 CI Run 见 GitHub `commits/main`）。
+- **有效代码规模**：共 **22 个 `.mbt` 文件**，**1,747 行**有效非空非注释 MoonBit 代码（核心库 10 文件 `1,036` 行、测试 10 文件 `512` 行、CLI `185` 行、示例 `14` 行；总行数 `2,024` 行）。
 
-## 复现与归档
+## 4. 标准符合性检查结果（状态：`PASS`）
 
-```sh
-git clone --depth 1 --branch v0.1.2 https://github.com/SongYZZZ/moon-feeder-shift.git
-cd moon-feeder-shift
-moon update
-python scripts/acceptance.py --include-default
-python -m pip install z3-solver==4.15.4.0
-python scripts/reference.py --exe _build/native/release/build/cmd/shift/shift.exe --report _build/reference.json
-git diff --exit-code -- '*.mbti'
-```
+- **适用规范与模型**：JSON 数据交换遵循 **IETF RFC 8259 (2017-12)**；供料架几何、加权拆装规划、极小冲突诊断与状态机回放遵循项目公开形式化规约 [`docs/MODEL.md`](MODEL.md)；外部真实板件贴装输入遵循 **OpenPnP `board.xml`** 数据结构。
+- **逐条款验证**：全部适用条款均已建立 8 列符合性矩阵并实测验证通过，无未实现的必需模型或接口条款。详见 [`docs/CONFORMANCE.md`](CONFORMANCE.md)。
 
-主次工具链的脚本均记录 29 条退出码为 `0` 的命令和 1 项归档检查。兼容复验可在另一份克隆中执行 `python scripts/acceptance.py --include-default --compiler 0.10.16+b1a0e846e`。发布 CI 的 `acceptance-results` 提供 `acceptance.json` 与 `reference.json`，分别记录实际命令、退出码、模型输入和对照结果。[发布 CI 与产物](https://github.com/SongYZZZ/moon-feeder-shift/actions/runs/48738762922)
+## 5. 核心功能完成情况（状态：`PASS`）
 
-注册表复验可在新的 MoonBit 模块中执行 `moon add SongYZZZ/moon-feeder-shift@0.1.2`，使用与仓库 API 示例相同的包导入和入口，分别以 `moon run --release --deny-warn --target <后端> .` 执行。归档可以直接下载并以 `git show v0.1.2:<文件路径>` 取得对应 Git 内容进行逐字节比较。[安装示例](../README.md#安装已发布版本) · [API 示例](../examples/api_plan/main.mbt) · [公开归档](https://download.mooncakes.io/user/SongYZZZ%2Fmoon-feeder-shift%2F0.1.2.zip)
+- 10 项核心需求（`REQ-01` 至 `REQ-10`）全部由纯 MoonBit 原生实现并完成跨后端与外部对照验证，核心链路无 `TODO`、占位返回值或硬编码样例答案。9 列需求追踪矩阵详见 [`docs/REQUIREMENTS_TRACEABILITY.md`](REQUIREMENTS_TRACEABILITY.md)。
+
+## 6. 工具链和依赖版本（状态：`PASS`）
+
+- **操作系统及架构**：Windows 11 x86_64（本地验收环境，Node.js 24 / Python 3.13）+ Ubuntu 24.04 x86_64（GitHub Actions CI 环境）
+- **MoonBit 工具链**：`moon 0.1.20261207 (454d7df 2026-12-07)` / `moonc v1.0.0-rc2+ca74ebe6d (2026-12-04)` / `moonrun 0.1.20261207`（与 `hustcer/setup-moonbit@v1.27` 一致；同时向下兼容 `1.0.0-rc1+3c0520448`）
+- **依赖版本**：核心库 `@shift` 仅依赖标准库 `moonbitlang/core`（`core/json`、`core/debug`），可在全部四后端独立编译运行；仅 Native CLI 子包 `cmd/shift` 使用官方公开包 `moonbitlang/async@0.21.2` 与 `moonbitlang/x@0.5.1` 处理文件读写与进程退出码。
+
+## 7. 构建目标及构建结果（状态：`PASS`）
+
+| 构建目标 | 静态检查 (`--deny-warn`) | Debug 构建 (`--debug`) | Release 构建 (`--release`) | API 示例运行 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| `native` | 0 警告、0 错误 | 成功（`shift.exe`、`api_plan.exe`） | 成功（`_build/native/release/build/cmd/shift/shift.exe`） | 输出 `schema=1 jobs=2 optimal_cost=6 replay=ok` | `PASS` |
+| `js` | 0 警告、0 错误 | 成功（`api_plan.js`） | 成功（`api_plan.js`） | 输出 `schema=1 jobs=2 optimal_cost=6 replay=ok` | `PASS` |
+| `wasm-gc` | 0 警告、0 错误 | 成功（`api_plan.wasm`） | 成功（`api_plan.wasm`） | 输出 `schema=1 jobs=2 optimal_cost=6 replay=ok` | `PASS` |
+| `wasm` | 0 警告、0 错误 | 成功（`api_plan.wasm`） | 成功（`api_plan.wasm`） | 输出 `schema=1 jobs=2 optimal_cost=6 replay=ok` | `PASS` |
+
+## 8. 实际执行的命令及退出码（状态：`PASS`）
+
+| 执行命令 | 退出码 | 结果摘要 |
+| --- | ---: | --- |
+| `moon version --all` | `0` | `moon 0.1.20261207` / `moonc v1.0.0-rc2+ca74ebe6d` |
+| `moon fmt --check` | `0` | 格式检查通过 |
+| `moon info` | `0` | `pkg.generated.mbti` 公共接口快照零差异 |
+| `moon check --target <native\|js\|wasm-gc\|wasm> --deny-warn` | `0` | 四后端严格检查全部 0 警告 |
+| `moon build --target <native\|js\|wasm-gc\|wasm> --deny-warn --release` | `0` | 四后端 Release 构建全部成功 |
+| `moon test --target <native\|js\|wasm-gc\|wasm> --deny-warn` | `0` | 四后端各 `Total tests: 42, passed: 42, failed: 0.` |
+| `moon run --target <native\|js\|wasm-gc\|wasm> --deny-warn examples/api_plan` | `0` | 四后端均输出 `schema=1 jobs=2 optimal_cost=6 replay=ok` |
+| `python scripts/smoke.py --exe _build/native/release/build/cmd/shift/shift.exe` | `0` | `CLI smoke passed` |
+| `python scripts/oracle.py --exe _build/native/release/build/cmd/shift/shift.exe` | `0` | `Oracle matched 259 cases (65 feasible, 194 infeasible)` |
+| `python scripts/reference.py --exe _build/native/release/build/cmd/shift/shift.exe` | `0` | 3 组回归样例 + OpenPnP 样板均与 Z3 `4.15.4` 最优解一致 |
+| `python scripts/acceptance.py --include-default` | `0` | 全量 30 项矩阵检查与归档/许可证校验全部 `PASS` |
+
+## 9. 单元测试和集成测试结果（状态：`PASS`）
+
+- 10 个测试文件（9 个模块白盒测试 `*_wbtest.mbt` + 公开接口边界测试 `boundary_test.mbt`）共 **42 个具名测试**在 `native`、`js`、`wasm-gc`、`wasm` 四个后端全部 `42/42` 通过，覆盖静态几何校验、摆法枚举、全序列动态规划、快速排位、逐单贪心、极小冲突缩减、全部 14 种动作单回放错误码及 JSON 严格编解码。
+
+## 10. CLI 端到端验证结果（状态：`PASS`）
+
+- 对原生 Release 可执行文件 `_build/native/release/build/cmd/shift/shift.exe` 逐一实测全部公开入口：`--help`/`-h`、`--version`/`-V`、`solve`、`quick`、`greedy`、`verify`、`sheet`、`diagnose`。
+- 验证 UTF-8 BOM 输入兼容、正常求解（退出码 `0`）、无解工单与被篡改动作单拒绝（退出码 `1`）、非法 schema/越界预算/超大文件/非法 UTF-8/传入目录路径（退出码 `2`，`stderr` 输出 `{"code":"input_error",...}`）以及搜索预算耗尽（退出码 `3`，输出 `"status": "limit"`）。
+
+## 11. 边界测试与随机测试结果（状态：`PASS`）
+
+- **闭区间端点与红队边界测试（`boundary_test.mbt`）**：专门验证 1 槽最小架与 64 槽最大架末端多槽供料器（宽 2 起点 63 合法、起点 64 拒绝）、`budget` 闭区间 `1` 与 `2000000` 端点及 `0`/`2000001` 拒绝、工单索引 `0` 与越界 `-1`/`len`、标识符长度 `1..48` 与 `0`/`49` 拒绝、装卸权重 `1..100000` 与 `0`/`100001` 拒绝、单步 64 动作上限与 65 动作拒绝、JSON 16 层嵌套深度与 `Int32` 边界。
+- **固定种子随机穷举与大规模边界（`scripts/oracle.py`）**：固定种子 `20261203` 生成 256 组随机供料架加 3 组命名样例共 **259 组案例**，与枚举全部合法在架状态（含提前装卸）的独立穷举器逐一比对最优成本与极小冲突子集，并额外通过 `64` 槽、`32` 供料器、`64` 工单交替切换（总权重 `203,200,000`）与 `8` 槽全排列密集目录上限测试。
+
+## 12. 独立参考实现对比（状态：`PASS`）
+
+- 通过 `scripts/reference.py` 使用独立定理证明与优化求解器 **Z3 `4.15.4`**（`z3.Optimize`）对全部在架状态直接建模，在 `lookahead.json`（最优 `6` / 贪心 `11`）、`short-run.json`（最优 `27`）、`conflict.json`（`unsat` 无解）以及 OpenPnP 真实样板 `EAT001` + `pnp-test`（18 槽、16 供料器、4 工单：最优 `48` / 贪心 `53`）上与 MoonFeederShift 输出完全一致。
+
+## 13. 性能测试及复现方法（状态：`PASS`）
+
+- 在 Windows 11 x86_64、`moonc v1.0.0-rc2+ca74ebe6d` Native Release 模式下，对 OpenPnP 18 槽 16 供料器 4 工单案例连续独立启动 CLI 进程求解 9 次：中位耗时 `34.534 ms`、最大耗时 `46.832 ms`（含进程启动与 JSON 文件读写），9 次输出字节级一致；同机单次 Z3 `4.15.4` 建模加求解耗时 `245.812 ms`。完整复现命令见 [`docs/CASE_STUDY.md`](CASE_STUDY.md)。
+
+## 14. 开源许可证检查结果（状态：`PASS`）
+
+- 根目录 [`LICENSE`](../LICENSE) 采用标准 MIT 许可证全文（SHA-256 `a5db0c6fd000a5f2a48f2ec1f94fec8fb21c79618695fff046eb1449412955b3`），与 [`moon.mod`](../moon.mod)（`license = "MIT"`）、[`README.md`](../README.md)、GitHub 仓库许可证识别及 Mooncakes 发布归档内 `LICENSE` 逐字节一致，并在 `scripts/acceptance.py` 与 GitHub Actions CI 中执行 SHA-256 自动校验。
+
+## 15. 第三方来源检查结果（状态：`PASS`）
+
+- 核心规划、诊断、回放及序列化源码均为原创纯 MoonBit 实现，未复制或重新授权任何第三方代码。
+- Native CLI 依赖的官方包（`moonbitlang/async@0.21.2`、`moonbitlang/x@0.5.1`，Apache-2.0）、外部测试期对照求解器（Z3 `4.15.4`，MIT，未随包分发）及外部验证脚本按固定提交拉取并校验 SHA-256 的 OpenPnP 样板 XML（GPL-3.0，未打包进发布归档）均已在 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) 中如实记录。
+
+## 16. GitHub 公开可访问性检查（状态：`PASS`）
+
+- **公开仓库地址**：`https://github.com/SongYZZZ/moon-feeder-shift`（默认分支 `main`，`private: false`）。
+- 在无认证环境下实测 HTTP 访问与匿名 `git clone` 均正常可用，仓库 URL、模块名 `SongYZZZ/moon-feeder-shift` 与申报核对资料完全一致。
+
+## 17. CI 检查结果（状态：`PASS`）
+
+- `.github/workflows/ci.yml` 包含两项自动化作业：
+  1. `verify`：校验 `LICENSE` SHA-256，安装 `hustcer/setup-moonbit@v1.27`，执行 `scripts/acceptance.py --include-default`（涵盖四后端格式、严格静态检查、Debug/Release 构建、42 项测试、四后端 API 示例、Native Release CLI 冒烟、259 组穷举对拍及发布归档完整性检查），安装 `z3-solver==4.15.4.0` 执行 `scripts/reference.py` OpenPnP 对照实验，并检查 `*.mbti` 零差异。
+  2. `registry-install`：在干净 Ubuntu 临时目录创建独立消费者模块，执行 `moon add SongYZZZ/moon-feeder-shift@0.1.3`，校验下载包内 `LICENSE` SHA-256，并在 `native`、`js`、`wasm-gc`、`wasm` 四后端运行公开 API。
+
+## 18. Mooncakes 发布及独立安装验证（状态：`PASS`）
+
+- 已发布至 `https://mooncakes.io/docs/SongYZZZ/moon-feeder-shift`（版本 `0.1.3`），归档内含 38 个干净条目及标准 MIT `LICENSE`。
+- 在脱离开发目录的干净临时环境中完成公开仓库冷启动复验，并新建独立消费者项目从 Mooncakes 在线安装 `SongYZZZ/moon-feeder-shift@0.1.3`，在四后端运行求解、编码、解码与回放 API 均验证通过。
+
+## 19. 申报承诺与实际交付一致性（状态：`PASS`）
+
+- 公开仓库仅保留客观可核验的技术事实清单 [`docs/APPLICATION_FACTS.md`](APPLICATION_FACTS.md)，所有功能描述、测试数量、四后端支持范围、OpenPnP + Z3 实验数据与仓库实际交付完全一致。
+
+## 20. 未完成事项、已知限制及剩余风险（状态：`PASS`）
+
+- **已知合理边界**：
+  1. 模型规模上限设定为单条供料架 `1..64` 槽、`1..32` 供料器、`1..64` 固定顺序工单，单工单必需摆法目录上限 `4,096`、分层状态上限 `50,000`、搜索预算上限 `2,000,000`；超出目录上限的密集自由槽位场景返回显式 `"limit"` 状态（退出码 `3`），可切换 `quick` 获取经回放校验的可行排位。
+  2. Native CLI 依赖 `moonbitlang/async` 在 Windows MSVC 编译 C 辅助文件时存在上游 `C4005 EINVAL` 宏重定义提示，不影响任何编译退出码与运行行为。
+  3. 实机贴片机硬件通信、贴装头路径规划与实际产线节拍工时测量不属于本离线工具范围（状态：`NOT APPLICABLE`）。
+
+---
+
+## 内部提交门禁结论
+
+**READY：已核验的核心要求全部通过，可以进入人工提交复核。**

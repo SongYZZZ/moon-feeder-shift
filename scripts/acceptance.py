@@ -106,7 +106,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--moon", default="moon")
     parser.add_argument("--python", default=sys.executable)
-    parser.add_argument("--compiler", default="1.0.0-rc1+3c0520448")
+    parser.add_argument("--compiler", default="1.0.0-rc2+ca74ebe6d")
     parser.add_argument("--scratch")
     parser.add_argument("--report", type=Path, default=ROOT / "_build" / "acceptance.json")
     parser.add_argument("--include-default", action="store_true")

@@ -1,29 +1,20 @@
-# 输入格式与验收追踪
+# 标准与模型符合性矩阵（`SongYZZZ/moon-feeder-shift` `v0.1.3`）
 
-MoonFeederShift 使用自定义的 schema 1 定义单条供料架和已排序的工单。JSON 文本使用 IETF RFC 8259（2017 年 12 月）的语法规则。槽位、锁定、成本和工单语义由项目的[输入模型](MODEL.md)定义。用户输入提供实物供料器与允许位置，机器通信、贴装坐标、Gerber 与 IPC 交换格式不属于此模型，也不构成申报能力。[RFC 8259](https://www.rfc-editor.org/rfc/rfc8259.html)
+MoonFeederShift 采用显式版本化的 `schema = 1` JSON 契约表达单条贴片机供料架、实物供料器与已排序工单序列。JSON 文本交换遵循 **IETF RFC 8259 (STD 90, 2017-12)**；供料架几何、锁定件、加权拆装目标函数、独立回放与极小冲突诊断语义遵循项目公开规约 [`docs/MODEL.md`](MODEL.md)；真实板件贴装元件提取遵循 **OpenPnP `board.xml`** 固定提交数据格式。实机运动控制、贴装坐标审核、Gerber / IPC-2581 交换协议不属于本工具范围。
 
-## 适用规则
+## 8 列符合性核查矩阵
 
-| 规范 | 要求与性质 | 实现 | 检查 | 状态 |
-| --- | --- | --- | --- | --- |
-| RFC 8259 §2–§5 | JSON 语法由标准库解析。schema 1 强制顶层对象、已知字段、数组上限，采用 §4 建议的键名唯一性 | `wire.mbt`、`wire_traits.mbt` | `wire_wbtest.mbt`、`boundary_test.mbt` | PASS |
-| RFC 8259 §6 | JSON 解析遵循语法。schema 1 仅接受十进制整数词法且值须位于 `Int32` 范围，拒绝小数、指数和溢出 | `wire.mbt` | `wire_wbtest.mbt`、`boundary_test.mbt` | PASS |
-| RFC 8259 §7–§8、§10 | CLI 以 UTF-8 严格解码。按 §8.1 允许忽略文件开头的一个 BOM，JSON 输出不加 BOM。ID 限 ASCII 属于 schema 1 约束 | `cmd/shift/main.mbt`、`model.mbt` | `scripts/smoke.py`、`boundary_test.mbt` | PASS |
-| RFC 8259 §9 | 解析器允许设定资源限制。项目限制输入字节或代码单元、容器深度和数组元素数 | `wire_depth.mbt`、`wire.mbt`、`cmd/shift/main.mbt` | `compat_wbtest.mbt`、`wire_wbtest.mbt`、`scripts/smoke.py` | PASS |
-| 机器控制、EDA 格式 | 程序输入为人工或外部系统提供的 schema 1，输出离线清单 | `docs/MODEL.md` | 按申报边界核对 | NOT APPLICABLE |
-
-这些检查针对 schema 1 的输入与输出。JSON 的语法和底层编码由对应版本的 MoonBit core 提供，结构化 `FromJson` 方法只做类型转换。用户入口 `decode_shift` 与 `decode_plan` 负责完整的输入规则，执行动作前用 `verify` 核对清单。RFC 8259 附录示例不直接满足项目的业务 schema。
-
-## 对外能力与验证入口
-
-| 要求 | 公开入口和实现位置 | 验收证据 | 状态 |
-| --- | --- | --- | --- |
-| R1 初始供料架合法，包含闭区间端点、禁用槽、固定和可移动部件 | `validate`、`decode_shift`，`model.mbt`、`wire.mbt` | `boundary_test.mbt` 验证 1、64 槽及宽度 2 起点 63，拒绝相邻越界起点和重复项 | PASS |
-| R2 固定工单顺序下计算最小拆装权重，明确搜索上限 | `solve`、`arrangements`，`solve.mbt`、`patterns.mbt` | `solve_wbtest.mbt`、`patterns_wbtest.mbt`、`scripts/oracle.py` | PASS |
-| R3 可行快速排位、逐单基线、区分不可行与额度耗尽 | `quick`、`greedy`、`greedy_outcome`，`quick.mbt`、`change.mbt` | `boundary_test.mbt`、`quick_wbtest.mbt`、`scripts/oracle.py` | PASS |
-| R4 冲突供料器子集可独立核验 | `diagnose`，`diagnose.mbt` | `diagnose_wbtest.mbt`、`scripts/oracle.py` 移除任一冲突项后独立复算 | PASS |
-| R5 手工或生成动作单可重放核查，核算每步和总成本 | `encode_plan`、`decode_plan`、`verify`，`wire.mbt`、`verify.mbt` | `verify_wbtest.mbt`、`boundary_test.mbt`、`scripts/smoke.py` | PASS |
-| R6 CLI 文件、操作单、诊断、结果及返回状态 | `cmd/shift/main.mbt` | `scripts/smoke.py` 与 `scripts/oracle.py` | PASS |
-| R7 其他后端调用同一库并实际运行序列化与回放 | `examples/api_plan/main.mbt` | `scripts/acceptance.py` 分别执行四后端的编译、测试和运行验证 | PASS |
-
-权重范围为 1 至 100,000，单步最多 64 个动作，64 个工单下验证器的总和上界为 409,600,000，落在有符号 32 位整数范围内。穷举脚本另运行 64 槽、32 只供料器、64 道工单交替切换的案例。
+| 标准章节 | 具体规范要求 | 要求性质 | 实现位置 | 测试位置 | 验证状态 | 参考实现 | 剩余问题 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| RFC 8259 §2–§5 | JSON 顶层与嵌套对象/数组语法解析；`schema = 1` 强制校验已知字段集合，拒绝未知字段与重复对象键（采纳 RFC 8259 §4 唯一键互操作要求） | 强制（JSON 语法与唯一键契约） | `wire.mbt` (`parse_document`, `object_fields`, `decode_shift`, `decode_plan`)、`wire_traits.mbt` | `wire_wbtest.mbt`、`boundary_test.mbt` | 已验证通过 | MoonBit `core/json` + Python `json` | 无 |
+| RFC 8259 §6 | 数字语法解析；`schema = 1` 数值字段仅接受无小数点、无指数记号且位于有符号 32 位整数闭区间 `[-2147483648, 2147483647]` 的十进制整数词法，拒绝浮点与整数溢出 | 强制（整数编码无损契约） | `wire.mbt` (`check_number`, `check_numbers`) | `wire_wbtest.mbt`、`boundary_test.mbt` | 已验证通过 | Python `json` + `scripts/smoke.py` | 无 |
+| RFC 8259 §7–§8、§10 | UTF-8 编码读写；CLI 按 §8.1 兼容输入文件开头的单个可选 UTF-8 BOM 并拒绝非法 UTF-8 字节序列，输出标准无 BOM UTF-8 JSON；标识符限制为 1..48 位 ASCII 字符 `[A-Za-z0-9_.-]` | 强制（UTF-8 编码与标识符契约） | `cmd/shift/main.mbt` (`read_json`, `write`)、`model.mbt` (`identifier`) | `boundary_test.mbt`、`scripts/smoke.py` | 已验证通过 | Python `utf-8-sig` / `json` | 无 |
+| RFC 8259 §9 | 解析器可设定可接受的最大文档尺寸与嵌套深度：限制输入不超过 `1,048,576` 字节/代码单元、JSON 容器嵌套深度不超过 `16` 层（正确跳过引号字符串与转义引号内的括号） | 强制（资源边界保护） | `wire.mbt` (`DOCUMENT_LIMIT`)、`wire_depth.mbt` (`check_document_depth`)、`cmd/shift/main.mbt` | `compat_wbtest.mbt`、`wire_wbtest.mbt`、`scripts/smoke.py` | 已验证通过 | `scripts/smoke.py` 越界测试 | 无 |
+| `MODEL.md` §1 几何与静态校验 | 槽位数 `1..64`、供料器 `1..32`、工单 `1..64`、装卸权重 `1..100000`；多槽供料器合法起始槽闭区间 `[1, slots - width + 1]`（含末端槽位 `64`）、禁槽无重复、初始在架供料器互不重叠且锁定件必须在架 | 强制（模型静态不变量） | `model.mbt` (`fits`, `validate`) | `model_wbtest.mbt`、`boundary_test.mbt` | 已验证通过 | `scripts/oracle.py` (`layouts`)、Z3 4.15.4 | 无 |
+| `MODEL.md` §2 摆法枚举与预算 | 枚举工单必需供料器与锁定件的所有无冲突在架位置（单工单最多缓存 `4,096` 种必需摆法，探测受 `budget` `1..2000000` 约束），严格区分无可行摆法（`infeasible`）与达到搜索额度（`limit`） | 强制（有界搜索完备性） | `patterns.mbt` (`patterns`, `arrangements`) | `patterns_wbtest.mbt`、`boundary_test.mbt` | 已验证通过 | `scripts/oracle.py` 完整状态枚举 | 无 |
+| `MODEL.md` §3 全序列最优规划 | 固定工单顺序、无末尾清架要求下，结合空闲在位供料器无冲突保留性质（`retain`）执行分层动态规划（状态上限 `50,000`、总额度 `budget`），在额度内求最小累计装卸权重并生成先卸后装动作单 | 强制（核心优化算法） | `solve.mbt` (`solve`)、`change.mbt` (`retain`, `price`, `change`) | `solve_wbtest.mbt`、`boundary_test.mbt`、`scripts/oracle.py`、`scripts/reference.py` | 已验证通过 | Python 259 组穷举 + Z3 `Optimize` (`4.15.4`) | 无 |
+| `MODEL.md` §4 快速可行与逐单贪心 | `quick` 优先复用原槽位与空槽快速构造首个可行计划（适用 `8!` 密集槽位等超目录上限场景）；`greedy_outcome` / `greedy` 逐单求局部最低切换成本并区分 `infeasible` 与 `limit` | 强制（启发式与对照基线） | `quick.mbt` (`quick`)、`change.mbt` (`greedy_outcome`, `greedy`) | `quick_wbtest.mbt`、`change_wbtest.mbt`、`boundary_test.mbt` | 已验证通过 | `scripts/oracle.py`、`scripts/reference.py` | 无 |
+| `MODEL.md` §5 独立动作回放 | 从初始供料架拷贝出发逐工单、逐动作独立重放，检查工单顺序、单步 `<= 64` 动作、未知/锁定供料器、卸载槽位一致、重复装载、起始槽合法、禁槽与占槽冲突、必贴物料齐全及单步/总权重一致，定位首个 1-based `(step, action, code)` | 强制（独立核验器） | `verify.mbt` (`verify`)、`cmd/shift/main.mbt` (`sheet`) | `verify_wbtest.mbt`、`boundary_test.mbt`、`scripts/smoke.py` | 已验证通过 | `scripts/oracle.py` (`replay`) | 无 |
+| `MODEL.md` §6 极小冲突子集诊断 | 对无解工单在保留禁槽与锁定件前提下逐项尝试剔除需求项，预算充足时输出 `minimal = true` 的极小不相容供料器子集（删去任一元素即可行），预算耗尽时如实标记 `minimal = false` 或 `status = "limit"` | 强制（冲突诊断契约） | `diagnose.mbt` (`diagnose`) | `diagnose_wbtest.mbt`、`scripts/oracle.py` | 已验证通过 | `scripts/oracle.py` 逐项移除穷举核验 | 无 |
+| OpenPnP `board.xml` 夹具契约 | 从 OpenPnP 固定提交 `5bd404c` 的 `EAT001.board.xml` 与 `pnp-test.board.xml`（强制校验 SHA-256）提取 `type="Place"` 正反面必贴元件，转化为 `schema = 1` 工单并与 Z3 交叉比对 | 条件性（外部真实数据复现实验） | `scripts/reference.py` (`board_bytes`, `fixture`, `minimum_cost`) | `scripts/reference.py`、GitHub Actions CI | 已验证通过 | OpenPnP 公开样板 + Z3 `4.15.4` | 无 |
+| 贴片机在线联机 / Gerber / IPC-2581 | 机器运动控制协议、贴装 XY 坐标与焊盘铜皮比对、整线多机排程 | 不适用（非本项目申报范围） | `docs/MODEL.md` 边界声明 | 申报范围一致性审查 | 不适用 | — | 范围外已如实声明 |

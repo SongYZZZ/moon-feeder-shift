@@ -26,4 +26,4 @@
 - 从独立模块在线安装 `0.1.1`，两套工具链、四后端均通过求解、序列化、回放和诊断的消费端测试。发布归档中 31 个文件与 `4aeb8bd` 逐字节一致。归档 SHA-256 为 `b25dfb7ca3496773674de4fc69f921ff2875d441ccb6a5497713f1a0f163a75f`。[Mooncakes 0.1.1](https://mooncakes.io/docs/SongYZZZ/moon-feeder-shift%400.1.1) · [GitHub 发布](https://github.com/SongYZZZ/moon-feeder-shift/releases/tag/v0.1.1)
 - 包名使用 `SongYZZZ` 命名空间，版本采用 SemVer，`moon.mod` 声明公开仓库、README 和 MIT 许可证。包内含源码、接口、测试与样例。运行时依赖通过清单引用，CLI 使用的 `moonbitlang/async` 和 `moonbitlang/x` 声明 Apache-2.0。源码包统计为实现 1,172 行、测试 267 行，统计时排除空行和注释行。[MoonBit 发布文档](https://docs.moonbitlang.com/en/latest/toolchain/moon/package-manage-tour.html)
 
-[一页申报书](APPLICATION.md) · [输入模型和算法上限](MODEL.md) · [复现命令](../README.md)
+[申报核对资料](APPLICATION_FACTS.md) · [输入模型和算法上限](MODEL.md) · [复现命令](../README.md)

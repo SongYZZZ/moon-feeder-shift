@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3 · 2026-12-20
+
+- Upgrade official acceptance and CI verification toolchain to `moon 0.1.20261207` / `moonc v1.0.0-rc2+ca74ebe6d` (`hustcer/setup-moonbit@v1.27`), while preserving compatibility with `1.0.0-rc1+3c0520448`.
+- Accept `-h` / `help` and `-v` / `-V` / `version` CLI flags alongside `--help` and `--version`, and add subpackage documentation for `cmd/shift` and `examples/api_plan`.
+- Expand `boundary_test.mbt` to 42 tests per backend (`native`, `js`, `wasm-gc`, `wasm`), covering closed-interval `budget` (`1..2000000`), job index, identifier length (`1..48`), weight (`1..100000`), maximum scale (`64` slots, `32` feeders, `64` jobs), and all `verify` finding codes.
+- Add 8-column `docs/CONFORMANCE.md`, 9-column `docs/REQUIREMENTS_TRACEABILITY.md`, 20-section `docs/ACCEPTANCE_REPORT.md`, and CI `LICENSE` SHA-256 + `registry-install` consumer verification.
+
 ## 0.1.2 · 2026-12-11
 
 - Report infeasibility and catalog limits distinctly in the greedy CLI and expose a structured `greedy_outcome` API.
