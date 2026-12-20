@@ -32,7 +32,7 @@ moon run cmd/shift -- diagnose examples/conflict.json panel-io
 ## 安装已发布版本
 
 ```sh
-moon add SongYZZZ/moon-feeder-shift@0.1.3
+moon add SongYZZZ/moon-feeder-shift@0.1.4
 ```
 
 在 `moon.pkg` 的 `import` 中加入 `"SongYZZZ/moon-feeder-shift" @shift`。用 `@shift.decode_shift` 读取 schema 1，调用 `@shift.solve` 或 `@shift.quick`，取得 `Outcome.plan` 后用 `@shift.encode_plan` 序列化。`@shift.verify` 也可直接接收 `@shift.decode_plan` 读取的第三方动作单。核心库依赖 MoonBit core。Native CLI 使用 `moonbitlang/async` 和 `moonbitlang/x`。

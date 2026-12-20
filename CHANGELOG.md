@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4 · 2026-12-20
+
+- Normalize packaged archive text files (including `LICENSE`) to LF so byte-level SHA-256 verification matches identically across Windows packaging and Linux CI consumers.
+
 ## 0.1.3 · 2026-12-20
 
 - Upgrade official acceptance and CI verification toolchain to `moon 0.1.20261207` / `moonc v1.0.0-rc2+ca74ebe6d` (`hustcer/setup-moonbit@v1.27`), while preserving compatibility with `1.0.0-rc1+3c0520448`.

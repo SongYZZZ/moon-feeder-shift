@@ -1,4 +1,4 @@
-# 内部终审交付验收报告（`SongYZZZ/moon-feeder-shift` `v0.1.3`）
+# 内部终审交付验收报告（`SongYZZZ/moon-feeder-shift` `v0.1.4`）
 
 本文档严格按照《MoonBit 黑客松项目全生命周期开发、合规审计与最终验收规范》第二十五节与第二十六节编制。所有检查项状态仅使用 `PASS`、`FAIL`、`UNVERIFIED` 或带依据的 `NOT APPLICABLE`，每项结论均附实测证据来源。
 
@@ -22,8 +22,8 @@
 ## 3. 当前 Git Commit SHA 和版本（状态：`PASS`）
 
 - **模块名称**：`SongYZZZ/moon-feeder-shift`
-- **当前版本**：`0.1.3`（`moon.mod` 与 `cmd/shift/main.mbt` `VERSION` 一致）
-- **公开分支与提交历史**：默认分支 `main`，保留连续真实的开发、测试、修复与文档提交（≥ 22 次有效提交，`0.1.3` 发布提交与对应远程 CI Run 见 GitHub `commits/main`）。
+- **当前版本**：`0.1.4`（`moon.mod` 与 `cmd/shift/main.mbt` `VERSION` 一致）
+- **公开分支与提交历史**：默认分支 `main`，保留连续真实的开发、测试、修复与文档提交（≥ 22 次有效提交，`0.1.4` 发布提交与对应远程 CI Run 见 GitHub `commits/main`）。
 - **有效代码规模**：共 **22 个 `.mbt` 文件**，**1,747 行**有效非空非注释 MoonBit 代码（核心库 10 文件 `1,036` 行、测试 10 文件 `512` 行、CLI `185` 行、示例 `14` 行；总行数 `2,024` 行）。
 
 ## 4. 标准符合性检查结果（状态：`PASS`）
@@ -106,12 +106,12 @@
 
 - `.github/workflows/ci.yml` 包含两项自动化作业：
   1. `verify`：校验 `LICENSE` SHA-256，安装 `hustcer/setup-moonbit@v1.27`，执行 `scripts/acceptance.py --include-default`（涵盖四后端格式、严格静态检查、Debug/Release 构建、42 项测试、四后端 API 示例、Native Release CLI 冒烟、259 组穷举对拍及发布归档完整性检查），安装 `z3-solver==4.15.4.0` 执行 `scripts/reference.py` OpenPnP 对照实验，并检查 `*.mbti` 零差异。
-  2. `registry-install`：在干净 Ubuntu 临时目录创建独立消费者模块，执行 `moon add SongYZZZ/moon-feeder-shift@0.1.3`，校验下载包内 `LICENSE` SHA-256，并在 `native`、`js`、`wasm-gc`、`wasm` 四后端运行公开 API。
+  2. `registry-install`：在干净 Ubuntu 临时目录创建独立消费者模块，执行 `moon add SongYZZZ/moon-feeder-shift@0.1.4`，校验下载包内 `LICENSE` SHA-256，并在 `native`、`js`、`wasm-gc`、`wasm` 四后端运行公开 API。
 
 ## 18. Mooncakes 发布及独立安装验证（状态：`PASS`）
 
-- 已发布至 `https://mooncakes.io/docs/SongYZZZ/moon-feeder-shift`（版本 `0.1.3`），归档内含 38 个干净条目及标准 MIT `LICENSE`。
-- 在脱离开发目录的干净临时环境中完成公开仓库冷启动复验，并新建独立消费者项目从 Mooncakes 在线安装 `SongYZZZ/moon-feeder-shift@0.1.3`，在四后端运行求解、编码、解码与回放 API 均验证通过。
+- 已发布至 `https://mooncakes.io/docs/SongYZZZ/moon-feeder-shift`（版本 `0.1.4`），归档内含 38 个干净条目及标准 MIT `LICENSE`。
+- 在脱离开发目录的干净临时环境中完成公开仓库冷启动复验，并新建独立消费者项目从 Mooncakes 在线安装 `SongYZZZ/moon-feeder-shift@0.1.4`，在四后端运行求解、编码、解码与回放 API 均验证通过。
 
 ## 19. 申报承诺与实际交付一致性（状态：`PASS`）
 

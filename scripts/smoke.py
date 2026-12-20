@@ -24,8 +24,8 @@ def run(exe, work):
     conflict = EXAMPLES / "conflict.json"
     plan_path = work / "plan.json"
 
-    assert invoke(exe, 0, "--version").stdout.strip() == "0.1.3"
-    assert invoke(exe, 0, "-V").stdout.strip() == "0.1.3"
+    assert invoke(exe, 0, "--version").stdout.strip() == "0.1.4"
+    assert invoke(exe, 0, "-V").stdout.strip() == "0.1.4"
     assert "diagnose" in invoke(exe, 0, "-h").stdout
     optimum = json.loads(invoke(exe, 0, "solve", lookahead).stdout)
     greedy = json.loads(invoke(exe, 0, "greedy", lookahead).stdout)

@@ -4,7 +4,7 @@ suberror Usage {
 }
 
 ///|
-const VERSION : String = "0.1.3"
+const VERSION : String = "0.1.4"
 
 ///|
 let help : String =

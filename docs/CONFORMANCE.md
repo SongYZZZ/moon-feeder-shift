@@ -1,4 +1,4 @@
-# 标准与模型符合性矩阵（`SongYZZZ/moon-feeder-shift` `v0.1.3`）
+# 标准与模型符合性矩阵（`SongYZZZ/moon-feeder-shift` `v0.1.4`）
 
 MoonFeederShift 采用显式版本化的 `schema = 1` JSON 契约表达单条贴片机供料架、实物供料器与已排序工单序列。JSON 文本交换遵循 **IETF RFC 8259 (STD 90, 2017-12)**；供料架几何、锁定件、加权拆装目标函数、独立回放与极小冲突诊断语义遵循项目公开规约 [`docs/MODEL.md`](MODEL.md)；真实板件贴装元件提取遵循 **OpenPnP `board.xml`** 固定提交数据格式。实机运动控制、贴装坐标审核、Gerber / IPC-2581 交换协议不属于本工具范围。
 

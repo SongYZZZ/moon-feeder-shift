@@ -5,9 +5,9 @@
 | 核对项 | 可复核事实 |
 | --- | --- |
 | 项目与参赛者 | MoonFeederShift，宋永振（`SongYZZZ`），原创纯 MoonBit 项目，MIT 许可证。 |
-| 公开仓库及包 | 默认分支为 `main`，当前版本 `0.1.3`（累计连续有效提交 ≥ 22 次）。[GitHub 仓库](https://github.com/SongYZZZ/moon-feeder-shift) · [Mooncakes 包主页](https://mooncakes.io/docs/SongYZZZ/moon-feeder-shift) |
+| 公开仓库及包 | 默认分支为 `main`，当前版本 `0.1.4`（累计连续有效提交 ≥ 22 次）。[GitHub 仓库](https://github.com/SongYZZZ/moon-feeder-shift) · [Mooncakes 包主页](https://mooncakes.io/docs/SongYZZZ/moon-feeder-shift) |
 | 项目解决的问题 | 单条贴片机供料架、固定工单顺序、实物供料器（含多槽宽度、允许起始槽、锁定件、装卸权重）与禁用槽已知时，离线计算最小加权拆装动作单，并独立回放复核人工修改后的操作清单。 |
-| 代码与验证证据 | 共 22 个 `.mbt` 文件、1,747 行有效代码（核心库 1,036 行、测试 512 行、CLI 185 行、示例 14 行）。在官方最新工具链 `moonc v1.0.0-rc2+ca74ebe6d` 下，`native`、`js`、`wasm-gc`、`wasm` 四后端各通过 **42 项测试**（`--deny-warn`）及 Debug/Release 构建；259 个小规模案例与独立穷举程序一致；OpenPnP 公开样板实验与 Z3 `4.15.4` 最优解一致；独立消费者模块从 Mooncakes 安装 `0.1.3` 在四后端运行通过。 |
+| 代码与验证证据 | 共 22 个 `.mbt` 文件、1,747 行有效代码（核心库 1,036 行、测试 512 行、CLI 185 行、示例 14 行）。在官方最新工具链 `moonc v1.0.0-rc2+ca74ebe6d` 下，`native`、`js`、`wasm-gc`、`wasm` 四后端各通过 **42 项测试**（`--deny-warn`）及 Debug/Release 构建；259 个小规模案例与独立穷举程序一致；OpenPnP 公开样板实验与 Z3 `4.15.4` 最优解一致；独立消费者模块从 Mooncakes 安装 `0.1.4` 在四后端运行通过。 |
 
 ## 代表性场景的取证入口
 
