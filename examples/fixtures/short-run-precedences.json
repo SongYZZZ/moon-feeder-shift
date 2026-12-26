@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "precedences": [
+    { "before": "logic", "after": "logic-repeat" },
+    { "before": "power", "after": "io" }
+  ]
+}
