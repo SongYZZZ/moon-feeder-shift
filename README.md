@@ -1,52 +1,75 @@
 # MoonFeederShift
 
-MoonFeederShift 是一个用于 SMT 小批量生产的离线换线工具。输入一条供料架的初始状态和已排好的工单，输出每单之前的拆装顺序、安装后的槽位和成本。工程师可以独立回放机器生成或人工编辑的动作单，定位第一次冲突。
+MoonFeederShift 是一个用于 SMT 小批量、多品种贴装生产的离线供料架换线规划、批次排程、中途故障修复与动作单独立回放工具。输入贴片机供料架初始状态、工单清单（或直接导入 OpenPnP `.board.xml` 与 KiCad / JLCPCB / Altium Pick-and-Place `.csv` 贴装表），输出每单前的供料器拆装顺序、安装后槽位、总权重成本与可视化槽位图，并支持独立状态机回放机器生成或人工编辑的动作单。
 
-## 运行示例
+## 环境与运行示例
 
-源码验收使用官方最新稳定工具链 MoonBit `1.0.0-rc2+ca74ebe6d`（同时兼容 `1.0.0-rc1+3c0520448`）及同版 core。CLI 运行在 Native 后端，核心库另在 JS、Wasm GC 和 Wasm 上执行测试。
+源码验收使用截至 2026-12-26 官方最新发布工具链 `moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9`（同时兼容 `1.0.0-rc1` / `1.0.0-rc2`）及同版 `core`。CLI 运行在 `native` 后端，核心库与 6 个可运行示例同时在 `native`、`js`、`wasm-gc` 和 `wasm` 四个后端通过编译、构建与测试。
 
 ```sh
 moon update
 moon run cmd/shift -- solve examples/lookahead.json
+moon run cmd/shift -- ktns examples/lookahead.json
 moon run cmd/shift -- greedy examples/lookahead.json
 moon run cmd/shift -- solve examples/short-run.json > plan.json
 moon run cmd/shift -- verify examples/short-run.json plan.json
 moon run cmd/shift -- sheet examples/short-run.json plan.json
+moon run cmd/shift -- audit examples/short-run.json plan.json
+moon run cmd/shift -- rack-map examples/short-run.json plan.json
+moon run cmd/shift -- sequence examples/short-run.json examples/fixtures/short-run-precedences.json
+moon run cmd/shift -- repair examples/short-run.json plan.json 3 3
+moon run cmd/shift -- families examples/short-run.json
+moon run cmd/shift -- import-openpnp SensorHub examples/fixtures/sensor-hub.board.xml 10 examples/fixtures/feeder-catalog.json
+moon run cmd/shift -- import-csv PowerStage examples/fixtures/power-stage-pnp.csv 10
 moon run cmd/shift -- diagnose examples/conflict.json panel-io
 ```
 
-双工单样例的全序列最小成本为 6，逐单贪心为 11。四工单样例的回放成本为 27，最后一单复用在位的供料器。冲突样例会返回 `USB-A` 与 `USB-C` 的共同占位冲突。所有成本以输入权重为单位。CLI 读取 UTF-8 文件，接受文件开头的 UTF-8 BOM。示例中的输出重定向在 Bash 或 PowerShell 7 中运行。
+双工单样例（`examples/lookahead.json`）的全序列最小权重与加权 KTNS 前瞻权重均为 `6`，逐单贪心为 `11`。四工单样例（`examples/short-run.json`）的回放权重为 `27`，最后一单复用在位供料器实现零动作切换。冲突样例（`examples/conflict.json`）返回经逐项缩减核验的极小不相容供料器子集 `["USB-A", "USB-C"]`。CLI 读取 UTF-8 文件并兼容开头的单个 UTF-8 BOM。
 
-| 命令 | 输出 |
+| 命令 | 输出说明 |
 | --- | --- |
-| `solve SHIFT [BUDGET]` | 在给定搜索上限内求固定顺序的最小总成本，成功时写出 JSON 动作单 |
-| `quick SHIFT [BUDGET]` | 优先保留在位、优先使用空槽，搜索首个可行摆法并生成动作单 |
-| `greedy SHIFT` | 逐单比较所有必需供料器的可行摆法，选择本次拆装成本最低的一种 |
-| `verify SHIFT PLAN` | 从初始状态回放全部动作，输出复算总成本或首个错误 |
-| `sheet SHIFT PLAN` | 回放校验通过后打印按工单分组的文本操作清单 |
-| `diagnose SHIFT JOB [BUDGET]` | 给出该工单的可行性或冲突供料器，并标明冲突集是否已经逐项缩减 |
+| `solve SHIFT.json [BUDGET]` | 在搜索额度内求固定工单顺序的最小总装卸权重，成功时输出 `schema = 1` JSON 动作单 |
+| `quick SHIFT.json [BUDGET]` | 优先保持原槽与使用空槽，快速搜索首个可行摆法并生成动作单 |
+| `ktns SHIFT.json [BUDGET]` | 加权 KTNS（Keep-Tool-Needed-Soonest）前瞻启发式，优先保留近期复用的供料器并避开后续宽连接器高竞争槽位 |
+| `greedy SHIFT.json` | 逐单比较所有必需供料器的可行摆法，选择当次拆装权重最低的一种作为基线 |
+| `sequence SHIFT.json [PRECEDENCES.json\|-] [BUDGET]` | 在工单先后约束（如双面板 `Top -> Bottom`）下通过分支定界优化最多 12 道工单的加工顺序 |
+| `repair SHIFT.json PLAN.json FROM_STEP BLOCKED_CSV [BUDGET]` | 班次中途槽位卡滞修复：保留 `1..<FROM_STEP` 已执行前缀，避开新增故障槽重排后缀工单并最小化槽位扰动 |
+| `families SHIFT.json [BUDGET]` | 将连续工单聚类为最少数量的零内部换料产品族（Family Setup），输出产品族清单与可回放动作单 |
+| `verify SHIFT.json PLAN.json` | 从初始供料架独立回放全部动作，输出复算总权重或首个 `1-based` 错误定位 |
+| `sheet SHIFT.json PLAN.json` | 回放校验通过后打印按工单分组的车间文本拆装单 |
+| `audit SHIFT.json PLAN.json` | 回放校验通过后输出空闲保留节省成本、每步槽位守恒统计及每只供料器装卸频次审计 JSON |
+| `rack-map SHIFT.json PLAN.json` | 回放校验通过后打印确定性 ASCII 槽位 × 工单占用矩阵图 |
+| `diagnose SHIFT.json JOB [BUDGET]` | 判定指定工单可行性；无解时提取极小不相容供料器冲突子集并标明 `minimal` |
+| `import-openpnp BOARD_NAME BOARD.xml [SLOTS] [CATALOG.json]` | 纯 MoonBit 解析 OpenPnP `.board.xml` 正反面贴装表，结合 EIA-481 料带目录生成 `schema = 1` 工单 JSON |
+| `import-csv BOARD_NAME PNP.csv [SLOTS] [CATALOG.json]` | 纯 MoonBit 解析 KiCad / JLCPCB / Altium Pick-and-Place `.csv` 贴装表并生成 `schema = 1` 工单 JSON |
 
-退出码 `0` 表示成功，`1` 表示已证实无可行摆法或动作单未通过回放，`2` 表示输入、文件或用法错误，`3` 表示有界搜索达到上限。接口和数据字段见 [模型说明](https://github.com/SongYZZZ/moon-feeder-shift/blob/main/docs/MODEL.md)。
+退出码：`0` 表示成功，`1` 表示已证无解或动作单未通过回放，`2` 表示输入、文件或参数错误，`3` 表示有界搜索达到上限。数据契约见 [模型说明](docs/MODEL.md)。
 
 ## 安装已发布版本
 
 ```sh
-moon add SongYZZZ/moon-feeder-shift@0.1.4
+moon add SongYZZZ/moon-feeder-shift@0.2.0
 ```
 
-在 `moon.pkg` 的 `import` 中加入 `"SongYZZZ/moon-feeder-shift" @shift`。用 `@shift.decode_shift` 读取 schema 1，调用 `@shift.solve` 或 `@shift.quick`，取得 `Outcome.plan` 后用 `@shift.encode_plan` 序列化。`@shift.verify` 也可直接接收 `@shift.decode_plan` 读取的第三方动作单。核心库依赖 MoonBit core。Native CLI 使用 `moonbitlang/async` 和 `moonbitlang/x`。
+在 `moon.pkg` 的 `import` 中加入 `"SongYZZZ/moon-feeder-shift" @shift`。核心库仅依赖 MoonBit 标准库 `moonbitlang/core`（零 C FFI），可在 `native`、`js`、`wasm-gc`、`wasm` 四后端调用：
 
-## 验证
+- **精确与启发式排程**：`solve`、`quick`、`ktns`、`greedy`、`greedy_outcome`、`arrangements`
+- **批次排序、中途修复与产品族聚类**：`validate_precedences`、`reorder_shift`、`optimize_sequence`、`repair_plan`、`cluster_families`
+- **贴装 BOM 导入与 EIA-481 映射**：`parse_openpnp_board_xml`、`parse_pnp_csv`、`tape_mm_to_slot_width`、`build_shift_from_extracts`
+- **独立回放、审计与 JSON 交换**：`verify`、`diagnose`、`audit_plan`、`compare_plans`、`render_rack_ascii`、`decode_shift`、`encode_shift`、`decode_plan`、`encode_plan`、`decode_precedences`、`decode_catalog`
 
-从公开仓库克隆源码后，可以复跑验收脚本。命令行只面向 Native。库示例可以在 Native、JS、Wasm GC 和 Wasm 运行，输出两道工单的最小权重以及独立回放结果。
+## 可运行跨后端示例与独立验证
 
-~~~sh
+6 个示例均可在 `native`、`js`、`wasm-gc` 和 `wasm` 四后端直接运行：
+
+```sh
 moon run --target wasm-gc examples/api_plan
+moon run --target wasm-gc examples/openpnp_import
+moon run --target wasm-gc examples/sequence_precedence
+moon run --target wasm-gc examples/ktns_dense_rack
+moon run --target wasm-gc examples/shopfloor_repair
+moon run --target wasm-gc examples/family_clustering
 python scripts/acceptance.py --include-default
-~~~
+```
 
-验收脚本使用 Python 3，JS 后端需要 Node.js。它检查格式和公开接口，分别执行四后端的 Debug 和 Release 构建、测试与 API 示例，并运行 Native CLI 冒烟和独立枚举对照。命令退出码写入忽略的构建目录 _build/acceptance.json。
-
-
-仓库提供三个定向回归样例及公开贴装数据的换线实验。实验使用 OpenPnP 的两份开源板文件，18 槽四工单的最优权重为 48，与 Z3 对照一致。供料器编号、可用槽位和权重由使用方输入，动作单供人工复核。[公开数据案例](https://github.com/SongYZZZ/moon-feeder-shift/blob/main/docs/CASE_STUDY.md) · [符合性矩阵](https://github.com/SongYZZZ/moon-feeder-shift/blob/main/docs/CONFORMANCE.md) · [终审验收报告](https://github.com/SongYZZZ/moon-feeder-shift/blob/main/docs/ACCEPTANCE_REPORT.md) · [第三方来源](THIRD_PARTY_NOTICES.md) · [MIT 许可证](LICENSE)
+验收脚本 `scripts/acceptance.py` 检查代码格式与 `.mbti` 接口快照，在四个后端分别执行 Debug / Release 构建、**112 项测试**与 **6 个示例**，并对 Native Release 二进制运行 14 子命令冒烟测试与 **259 + 28 组**独立穷举对拍。`scripts/reference.py` 基于 OpenPnP 两份公开样板与 Z3 `4.15.4` 独立验证 18 槽 4 工单最优权重 `48`（贪心 `53`）。[公开数据案例](docs/CASE_STUDY.md) · [符合性矩阵](docs/CONFORMANCE.md) · [需求追踪矩阵](docs/REQUIREMENTS_TRACEABILITY.md) · [终审验收报告](docs/ACCEPTANCE_REPORT.md) · [第三方来源](THIRD_PARTY_NOTICES.md) · [MIT 许可证](LICENSE)

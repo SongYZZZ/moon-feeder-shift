@@ -192,3 +192,240 @@ pub impl @debug.Debug for InputError with fn to_repr(self) {
     Invalid(message) => @debug.Repr(("Invalid", message))
   }
 }
+
+///|
+fn[T : @json.FromJson] optional_field(
+  fields : Map[String, Json],
+  key : String,
+  fallback : T,
+  path : @json.JsonPath,
+) -> T raise @json.JsonDecodeError {
+  match fields.get(key) {
+    Some(value) => @json.from_json(value, path=path.add_key(key))
+    None => fallback
+  }
+}
+
+///|
+pub impl @json.FromJson for Precedence with fn from_json(value, path) {
+  let fields = json_fields(value, path)
+  {
+    before: required_field(fields, "before", path),
+    after: required_field(fields, "after", path),
+  }
+}
+
+///|
+pub impl ToJson for Precedence with fn to_json(self) {
+  { "before": Json(self.before), "after": Json(self.after) }
+}
+
+///|
+pub impl @json.FromJson for BoardExtract with fn from_json(value, path) {
+  let fields = json_fields(value, path)
+  {
+    board: required_field(fields, "board", path),
+    side: required_field(fields, "side", path),
+    total_rows: required_field(fields, "total_rows", path),
+    placed_rows: required_field(fields, "placed_rows", path),
+    skipped_rows: required_field(fields, "skipped_rows", path),
+    unique_parts: required_field(fields, "unique_parts", path),
+  }
+}
+
+///|
+pub impl ToJson for BoardExtract with fn to_json(self) {
+  {
+    "board": Json(self.board),
+    "side": Json(self.side),
+    "total_rows": Json(self.total_rows),
+    "placed_rows": Json(self.placed_rows),
+    "skipped_rows": Json(self.skipped_rows),
+    "unique_parts": Json(self.unique_parts),
+  }
+}
+
+///|
+pub impl @json.FromJson for CatalogItem with fn from_json(value, path) {
+  let fields = json_fields(value, path)
+  {
+    part_id: required_field(fields, "part_id", path),
+    feeder_id: optional_field(fields, "feeder_id", "", path),
+    tape_mm: optional_field(fields, "tape_mm", 8, path),
+    width: optional_field(fields, "width", 0, path),
+    starts: optional_field(fields, "starts", [], path),
+    load: optional_field(fields, "load", 0, path),
+    unload: optional_field(fields, "unload", 0, path),
+    locked: optional_field(fields, "locked", false, path),
+    initial_slot: optional_field(fields, "initial_slot", 0, path),
+  }
+}
+
+///|
+pub impl ToJson for CatalogItem with fn to_json(self) {
+  {
+    "part_id": Json(self.part_id),
+    "feeder_id": Json(self.feeder_id),
+    "tape_mm": Json(self.tape_mm),
+    "width": Json(self.width),
+    "starts": Json(self.starts),
+    "load": Json(self.load),
+    "unload": Json(self.unload),
+    "locked": Json(self.locked),
+    "initial_slot": Json(self.initial_slot),
+  }
+}
+
+///|
+pub impl ToJson for BomShiftBundle with fn to_json(self) {
+  let mappings : Array[Json] = self.part_to_feeder.map(pair => {
+    ({ "part_id": Json(pair.0), "feeder_id": Json(pair.1) } : Json)
+  })
+  {
+    "shift": Json(self.shift),
+    "boards": Json(self.boards),
+    "part_to_feeder": Json(mappings),
+    "precedences": Json(self.precedences),
+  }
+}
+
+///|
+pub impl ToJson for SequenceOutcome with fn to_json(self) {
+  let document : Json = {
+    "status": Json(self.status),
+    "order": Json(self.order),
+    "evaluated_orders": Json(self.evaluated_orders),
+    "probes": Json(self.probes),
+  }
+  if document is Object(fields) {
+    if self.fixed_cost is Some(fc) {
+      fields["fixed_cost"] = Json(fc)
+    }
+    if self.best_cost is Some(bc) {
+      fields["best_cost"] = Json(bc)
+    }
+    if self.saved_cost is Some(sc) {
+      fields["saved_cost"] = Json(sc)
+    }
+    if self.plan is Some(plan) {
+      fields["plan"] = Json(plan)
+    }
+  }
+  document
+}
+
+///|
+pub impl ToJson for RepairOutcome with fn to_json(self) {
+  let document : Json = {
+    "status": Json(self.status),
+    "from_step": Json(self.from_step),
+    "evicted_feeders": Json(self.evicted_feeders),
+    "original_cost": Json(self.original_cost),
+    "disrupted_slots": Json(self.disrupted_slots),
+    "probes": Json(self.probes),
+  }
+  if document is Object(fields) {
+    if self.repaired_cost is Some(rc) {
+      fields["repaired_cost"] = Json(rc)
+    }
+    if self.delta_cost is Some(dc) {
+      fields["delta_cost"] = Json(dc)
+    }
+    if self.post_fault_shift is Some(ps) {
+      fields["post_fault_shift"] = Json(ps)
+    }
+    if self.plan is Some(plan) {
+      fields["plan"] = Json(plan)
+    }
+  }
+  document
+}
+
+///|
+pub impl ToJson for FamilyBatch with fn to_json(self) {
+  {
+    "family_id": Json(self.family_id),
+    "start_step": Json(self.start_step),
+    "end_step": Json(self.end_step),
+    "jobs": Json(self.jobs),
+    "union_feeders": Json(self.union_feeders),
+    "positions": Json(self.positions),
+    "setup_cost": Json(self.setup_cost),
+  }
+}
+
+///|
+pub impl ToJson for FamilyOutcome with fn to_json(self) {
+  let document : Json = {
+    "status": Json(self.status),
+    "job": Json(self.job),
+    "family_count": Json(self.family_count),
+    "probes": Json(self.probes),
+    "families": Json(self.families),
+  }
+  if document is Object(fields) {
+    if self.total_cost is Some(tc) {
+      fields["total_cost"] = Json(tc)
+    }
+    if self.plan is Some(plan) {
+      fields["plan"] = Json(plan)
+    }
+  }
+  document
+}
+
+///|
+pub impl ToJson for FeederChurn with fn to_json(self) {
+  {
+    "feeder": Json(self.feeder),
+    "loads": Json(self.loads),
+    "unloads": Json(self.unloads),
+    "jobs_required": Json(self.jobs_required),
+    "steps_mounted": Json(self.steps_mounted),
+    "cost": Json(self.cost),
+  }
+}
+
+///|
+pub impl ToJson for StepAudit with fn to_json(self) {
+  {
+    "step": Json(self.step),
+    "job": Json(self.job),
+    "loads": Json(self.loads),
+    "unloads": Json(self.unloads),
+    "cost": Json(self.cost),
+    "active_slots": Json(self.active_slots),
+    "idle_slots": Json(self.idle_slots),
+    "free_slots": Json(self.free_slots),
+  }
+}
+
+///|
+pub impl ToJson for PlanAudit with fn to_json(self) {
+  {
+    "total_cost": Json(self.total_cost),
+    "no_retain_cost": Json(self.no_retain_cost),
+    "retention_savings": Json(self.retention_savings),
+    "total_loads": Json(self.total_loads),
+    "total_unloads": Json(self.total_unloads),
+    "zero_change_steps": Json(self.zero_change_steps),
+    "peak_occupied_slots": Json(self.peak_occupied_slots),
+    "available_slots": Json(self.available_slots),
+    "steps": Json(self.steps),
+    "feeder_churn": Json(self.feeder_churn),
+  }
+}
+
+///|
+pub impl ToJson for PlanComparison with fn to_json(self) {
+  {
+    "baseline_cost": Json(self.baseline_cost),
+    "candidate_cost": Json(self.candidate_cost),
+    "saved_cost": Json(self.saved_cost),
+    "baseline_actions": Json(self.baseline_actions),
+    "candidate_actions": Json(self.candidate_actions),
+    "saved_actions": Json(self.saved_actions),
+    "baseline_zero_change_steps": Json(self.baseline_zero_change_steps),
+    "candidate_zero_change_steps": Json(self.candidate_zero_change_steps),
+  }
+}

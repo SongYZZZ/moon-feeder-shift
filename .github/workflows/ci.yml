@@ -20,7 +20,7 @@ jobs:
           node-version: '22'
       - uses: hustcer/setup-moonbit@v1.27
       - run: moon update
-      - run: python scripts/acceptance.py --include-default
+      - run: python scripts/acceptance.py --include-default --compiler 1.0.0
       - run: python -m pip install 'z3-solver==4.15.4.0'
       - run: python scripts/reference.py --exe _build/native/release/build/cmd/shift/shift.exe --report _build/reference.json
       - run: git diff --exit-code -- '*.mbti'
@@ -34,20 +34,20 @@ jobs:
           if-no-files-found: warn
 
   registry-install:
-    name: Clean mooncakes.io Install (moon add SongYZZZ/moon-feeder-shift@0.1.4)
+    name: Clean mooncakes.io Install (moon add SongYZZZ/moon-feeder-shift@0.2.0)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - uses: hustcer/setup-moonbit@v1.27
-      - name: Install from mooncakes.io and run public API across native, js, wasm-gc, and wasm
+      - name: Install from mooncakes.io and run v0.2.0 API across native, js, wasm-gc, and wasm
         run: |
           mkdir -p /tmp/feeder-shift-consumer && cd /tmp/feeder-shift-consumer
           moon update
           moon new consumer
           cd consumer
-          moon add SongYZZZ/moon-feeder-shift@0.1.4
+          moon add SongYZZZ/moon-feeder-shift@0.2.0
           echo "a5db0c6fd000a5f2a48f2ec1f94fec8fb21c79618695fff046eb1449412955b3  .mooncakes/SongYZZZ/moon-feeder-shift/LICENSE" | sha256sum -c -
           cat > cmd/main/moon.pkg <<'EOF'
           import {
@@ -57,18 +57,33 @@ jobs:
           EOF
           cat > cmd/main/main.mbt <<'EOF'
           fn main {
-            let raw =
-              #|{"schema":1,"slots":3,"blocked":[],"feeders":[{"id":"0402-R","width":1,"starts":[],"load":3,"unload":2,"locked":false},{"id":"USB-C","width":2,"starts":[1],"load":3,"unload":2,"locked":false}],"initial":[0,0],"jobs":[{"id":"logic","need":["0402-R"]},{"id":"io","need":["0402-R","USB-C"]}]}
-            let s = @shift.decode_shift(raw) catch { _ => abort("decode_shift failed") }
-            let out = @shift.solve(s) catch { _ => abort("solve failed") }
-            let plan = out.plan.unwrap()
-            let replayed = @shift.verify(s, @shift.decode_plan(@shift.encode_plan(plan).stringify())) catch {
+            let xml =
+              #|<openpnp-board><placements>
+              #|  <placement id="R1" side="Top" part-id="R0402-10K" type="Place"/>
+              #|  <placement id="U1" side="Top" part-id="USBC-CONN" type="Place"/>
+              #|  <placement id="R2" side="Bottom" part-id="R0402-10K" type="Place"/>
+              #|</placements></openpnp-board>
+            let extracts = @shift.parse_openpnp_board_xml("BoardA", xml) catch { _ => abort("xml failed") }
+            let bundle = @shift.build_shift_from_extracts(4, [], extracts) catch { _ => abort("bundle failed") }
+            let seq = @shift.optimize_sequence(bundle.shift, precedences=bundle.precedences) catch { _ => abort("sequence failed") }
+            let plan = seq.plan.unwrap()
+            let reordered = @shift.reorder_shift(bundle.shift, seq.order) catch { _ => abort("reorder failed") }
+            let replayed = @shift.verify(reordered, @shift.decode_plan(@shift.encode_plan(plan).stringify())) catch {
               _ => abort("verify failed")
             }
-            guard out.status == "optimal" && replayed.cost is Some(6) else {
-              abort("unexpected cost")
+            let rep = @shift.repair_plan(reordered, plan, 2, [4]) catch { _ => abort("repair failed") }
+            let fam = @shift.cluster_families(reordered) catch { _ => abort("families failed") }
+            let ktns_res = @shift.ktns(reordered) catch { _ => abort("ktns failed") }
+            let audit = @shift.audit_plan(reordered, plan) catch { _ => abort("audit failed") }
+            guard seq.status == "optimal" &&
+              replayed.cost == seq.best_cost &&
+              rep.status == "optimal" &&
+              fam.status == "optimal" &&
+              ktns_res.status == "feasible" &&
+              audit.total_cost == plan.cost else {
+              abort("unexpected v0.2.0 consumer verification state")
             }
-            println("moon-feeder-shift@0.1.4 optimal_cost=6 replay=ok")
+            println("moon-feeder-shift@0.2.0 cost=\{plan.cost} families=\{fam.family_count} replay=ok")
           }
           EOF
           moon run --target native cmd/main

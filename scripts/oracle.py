@@ -1,4 +1,4 @@
-"""Compare the executable to complete small-rack enumeration."""
+"""Compare the executable to complete small-rack and topological-order enumeration."""
 import argparse
 import itertools
 import json
@@ -62,6 +62,22 @@ def exhaustive(shift):
     return min(result.values()), ""
 
 
+def exhaustive_sequence(shift, precedences):
+    """Enumerate all topological permutations of shift['jobs'] and return minimal exact cost."""
+    jobs = shift["jobs"]
+    best = None
+    for perm in itertools.permutations(jobs):
+        pos = {j["id"]: idx for idx, j in enumerate(perm)}
+        if any(pos[p["before"]] >= pos[p["after"]] for p in precedences):
+            continue
+        cost, _ = exhaustive(dict(shift, jobs=list(perm)))
+        if cost is None:
+            return None
+        if best is None or cost < best:
+            best = cost
+    return best
+
+
 def replay(shift, plan):
     feeders = {f["id"]: f for f in shift["feeders"]}
     mounted = dict(zip(feeders, shift["initial"], strict=True))
@@ -93,7 +109,7 @@ def replay(shift, plan):
     assert total == plan["cost"]
 
 
-def random_shift(rng):
+def random_shift(rng, max_jobs=5):
     slots = rng.randint(2, 5)
     blocked = rng.sample(range(1, slots + 1), rng.randrange(2))
     feeders = []
@@ -117,7 +133,7 @@ def random_shift(rng):
     ids = [f["id"] for f in feeders]
     jobs = [
         dict(id=f"job{i}", need=rng.sample(ids, rng.randint(1, len(ids))))
-        for i in range(rng.randint(1, 5))
+        for i in range(rng.randint(1, max_jobs))
     ]
     return dict(schema=1, slots=slots, blocked=blocked, feeders=feeders, initial=initial, jobs=jobs)
 
@@ -151,9 +167,69 @@ def budget_cases(exe, path):
     assert json.loads(invoke(exe, 3, "solve", path).stdout)["status"] == "limit"
     assert json.loads(invoke(exe, 3, "greedy", path).stdout)["status"] == "limit"
     assert json.loads(invoke(exe, 0, "diagnose", path, "dense").stdout)["status"] == "feasible"
-    plan = json.loads(invoke(exe, 0, "quick", path).stdout)
-    assert plan["cost"] == 800_000
-    replay(dense, plan)
+    for fast_cmd in ("quick", "ktns"):
+        fast_plan = json.loads(invoke(exe, 0, fast_cmd, path).stdout)
+        assert fast_plan["cost"] == 800_000
+        replay(dense, fast_plan)
+
+
+def sequence_and_family_cases(exe, temp):
+    rng = random.Random(20261226)
+    shift_path = temp / "seq-shift.json"
+    prec_path = temp / "seq-prec.json"
+    plan_path = temp / "base-plan.json"
+    checked_seq = 0
+    checked_rep = 0
+
+    for _ in range(28):
+        shift = random_shift(rng, max_jobs=4)
+        shift["slots"] = max(4, shift["slots"])
+        shift["blocked"] = []
+        m = len(shift["jobs"])
+        precedences = []
+        if m >= 3 and rng.randrange(2) == 1:
+            precedences.append({"before": shift["jobs"][0]["id"], "after": shift["jobs"][-1]["id"]})
+        shift_path.write_text(json.dumps(shift), encoding="utf-8")
+        prec_path.write_text(json.dumps({"schema": 1, "precedences": precedences}), encoding="utf-8")
+        expected = exhaustive_sequence(shift, precedences)
+        res = json.loads(invoke(exe, 1 if expected is None else 0, "sequence", shift_path, prec_path).stdout)
+        if expected is None:
+            assert res["status"] == "infeasible"
+            continue
+        checked_seq += 1
+        assert res["status"] == "optimal" and res["best_cost"] == expected, (shift, precedences, res, expected)
+        by_id = {j["id"]: j for j in shift["jobs"]}
+        reordered = dict(shift, jobs=[by_id[jid] for jid in res["order"]])
+        replay(reordered, res["plan"])
+
+        # Also check families and mid-shift repair against independent replay
+        fam = json.loads(invoke(exe, 0, "families", shift_path).stdout)
+        assert fam["status"] == "optimal"
+        replay(shift, fam["plan"])
+        for batch in fam["families"]:
+            for step_idx in range(batch["start_step"], batch["end_step"]):
+                assert fam["plan"]["steps"][step_idx]["cost"] == 0
+                assert fam["plan"]["steps"][step_idx]["actions"] == []
+
+        base_plan = json.loads(invoke(exe, 0, "solve", shift_path).stdout)
+        plan_path.write_text(json.dumps(base_plan), encoding="utf-8")
+        from_step = rng.randint(1, m)
+        jammed = rng.randint(1, shift["slots"])
+        proc = invoke(exe, 0 if True else 1, "repair", shift_path, plan_path, str(from_step), str(jammed)) if False else None
+        del proc
+        # Repair may be exit 0 (feasible) or exit 1 (infeasible post-fault)
+        import subprocess
+        raw_rep = subprocess.run(
+            [exe, "repair", str(shift_path), str(plan_path), str(from_step), str(jammed)],
+            capture_output=True, encoding="utf-8", timeout=15, check=False,
+        )
+        assert raw_rep.returncode in (0, 1), raw_rep.stderr
+        rep = json.loads(raw_rep.stdout)
+        if raw_rep.returncode == 0:
+            checked_rep += 1
+            replay(shift, rep["plan"])
+            assert rep["plan"]["steps"][:from_step - 1] == base_plan["steps"][:from_step - 1]
+    assert checked_seq >= 10 and checked_rep >= 5
 
 
 def check(exe, path, shift):
@@ -162,6 +238,8 @@ def check(exe, path, shift):
     result = json.loads(invoke(exe, 1 if optimum is None else 0, "solve", path).stdout)
     if optimum is None:
         assert result["status"] == "infeasible" and result["job"] == failed_job, result
+        ktns_fail = json.loads(invoke(exe, 1, "ktns", path).stdout)
+        assert ktns_fail["status"] == "infeasible" and ktns_fail["job"] == failed_job, ktns_fail
         diagnosis = json.loads(invoke(exe, 1, "diagnose", path, failed_job).stdout)
         job = next(j for j in shift["jobs"] if j["id"] == failed_job)
         conflict = diagnosis["conflict"]
@@ -175,9 +253,10 @@ def check(exe, path, shift):
 
     assert result["cost"] == optimum, (shift, result, optimum)
     replay(shift, result)
-    result = json.loads(invoke(exe, 0, "greedy", path).stdout)
-    assert result["cost"] >= optimum, (shift, result, optimum)
-    replay(shift, result)
+    for heuristic_cmd in ("greedy", "ktns"):
+        h_plan = json.loads(invoke(exe, 0, heuristic_cmd, path).stdout)
+        assert h_plan["cost"] >= optimum, (heuristic_cmd, shift, h_plan, optimum)
+        replay(shift, h_plan)
     return True
 
 
@@ -191,11 +270,13 @@ def main():
     named = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(EXAMPLES.glob("*.json"))]
     cases = named + [random_shift(rng) for _ in range(256)]
     with TemporaryDirectory(prefix="feedershift-oracle-", dir=args.scratch) as temp:
-        path = Path(temp) / "shift.json"
+        tdir = Path(temp)
+        path = tdir / "shift.json"
         feasible = sum(check(exe, path, shift) for shift in cases)
         budget_cases(exe, path)
-    print(f"Oracle matched {len(cases)} cases ({feasible} feasible, {len(cases)-feasible} infeasible)")
-    print("Verified all returned plans and conflict subsets, including two bound checks")
+        sequence_and_family_cases(exe, tdir)
+    print(f"Oracle matched {len(cases)} cases ({feasible} feasible, {len(cases)-feasible} infeasible) plus 28 topological/family/repair suites")
+    print("Verified all returned plans, KTNS heuristics, sequences, families, repairs, and conflict subsets")
 
 
 if __name__ == "__main__":

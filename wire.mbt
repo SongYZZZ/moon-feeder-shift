@@ -139,3 +139,72 @@ pub fn decode_plan(text : String) -> Plan raise InputError {
 pub fn encode_plan(plan : Plan) -> Json {
   { "schema": Json(1), "steps": Json(plan.steps), "cost": Json(plan.cost) }
 }
+
+///|
+/// Produce the schema 1 JSON representation of a validated `Shift`.
+pub fn encode_shift(s : Shift) -> Json {
+  {
+    "schema": Json(1),
+    "slots": Json(s.slots),
+    "blocked": Json(s.blocked),
+    "feeders": Json(s.feeders),
+    "initial": Json(s.initial),
+    "jobs": Json(s.jobs),
+  }
+}
+
+///|
+/// Decode precedence constraints from either a JSON array or `{"schema": 1, "precedences": [...]}`.
+pub fn decode_precedences(text : String) -> Array[Precedence] raise InputError {
+  let value = parse_document(text)
+  let arr_json = match value {
+    Array(_) => value
+    Object(_) => {
+      let doc = object_fields(value, ["schema", "precedences"], "precedences")
+      check_schema(doc["schema"])
+      doc["precedences"]
+    }
+    _ => raise Invalid("precedences must be an array or schema 1 object")
+  }
+  for item in list(arr_json, 256, "precedences") {
+    ignore(object_fields(item, ["before", "after"], "precedence"))
+  }
+  @json.from_json(arr_json) catch {
+    e => raise Invalid("precedence field type: " + e.to_string())
+  }
+}
+
+///|
+/// Decode a physical feeder catalog JSON array (`Array[CatalogItem]`).
+pub fn decode_catalog(text : String) -> Array[CatalogItem] raise InputError {
+  let value = parse_document(text)
+  let allowed = [
+    "part_id", "feeder_id", "tape_mm", "width", "starts", "load", "unload", "locked",
+    "initial_slot",
+  ]
+  for item in list(value, 128, "catalog") {
+    guard item is Object(fields) else {
+      raise Invalid("catalog entry must be an object")
+    }
+    if fields.get("part_id") is None {
+      raise Invalid("catalog entry is missing part_id")
+    }
+    for key, v in fields {
+      if !allowed.contains(key) {
+        raise Invalid("catalog entry has unknown field " + key)
+      }
+      if key == "tape_mm" ||
+        key == "width" ||
+        key == "load" ||
+        key == "unload" ||
+        key == "initial_slot" {
+        check_number(v, key)
+      } else if key == "starts" {
+        check_numbers(v, 64, "starts")
+      }
+    }
+  }
+  @json.from_json(value) catch {
+    e => raise Invalid("catalog field type: " + e.to_string())
+  }
+}

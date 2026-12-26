@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "SongYZZZ/moon-feeder-shift"
 
 import {
@@ -9,7 +9,19 @@ import {
 // Values
 pub fn arrangements(Shift, Int32) -> Array[Array[Int32]] raise InputError
 
+pub fn audit_plan(Shift, Plan) -> PlanAudit raise InputError
+
+pub fn build_shift_from_extracts(Int32, Array[Int32], Array[BoardExtract], catalog? : Array[CatalogItem]) -> BomShiftBundle raise InputError
+
+pub fn cluster_families(Shift, budget? : Int32) -> FamilyOutcome raise InputError
+
+pub fn compare_plans(Shift, Plan, Plan) -> PlanComparison raise InputError
+
+pub fn decode_catalog(String) -> Array[CatalogItem] raise InputError
+
 pub fn decode_plan(String) -> Plan raise InputError
+
+pub fn decode_precedences(String) -> Array[Precedence] raise InputError
 
 pub fn decode_shift(String) -> Shift raise InputError
 
@@ -17,15 +29,35 @@ pub fn diagnose(Shift, Int32, budget? : Int32) -> Diagnosis raise InputError
 
 pub fn encode_plan(Plan) -> @json.Json
 
+pub fn encode_shift(Shift) -> @json.Json
+
 pub fn greedy(Shift) -> Plan raise InputError
 
 pub fn greedy_outcome(Shift) -> Outcome raise InputError
 
+pub fn ktns(Shift, budget? : Int32) -> Outcome raise InputError
+
+pub fn optimize_sequence(Shift, precedences? : Array[Precedence], budget? : Int32) -> SequenceOutcome raise InputError
+
+pub fn parse_openpnp_board_xml(String, String) -> Array[BoardExtract] raise InputError
+
+pub fn parse_pnp_csv(String, String) -> Array[BoardExtract] raise InputError
+
 pub fn quick(Shift, budget? : Int32) -> Outcome raise InputError
+
+pub fn render_rack_ascii(Shift, Plan) -> String raise InputError
+
+pub fn reorder_shift(Shift, Array[String]) -> Shift raise InputError
+
+pub fn repair_plan(Shift, Plan, Int32, Array[Int32], budget? : Int32) -> RepairOutcome raise InputError
 
 pub fn solve(Shift, budget? : Int32) -> Outcome raise InputError
 
+pub fn tape_mm_to_slot_width(Int32) -> Int32 raise InputError
+
 pub fn validate(Shift) -> Unit raise InputError
+
+pub fn validate_precedences(Shift, Array[Precedence]) -> Array[Array[Int32]] raise InputError
 
 pub fn verify(Shift, Plan) -> Verification raise InputError
 
@@ -47,6 +79,44 @@ pub fn Action::to_json(Self) -> @json.Json
 pub impl @json.FromJson for Action
 pub impl @json.ToJson for Action
 
+pub(all) struct BoardExtract {
+  board : String
+  side : String
+  total_rows : Int32
+  placed_rows : Int32
+  skipped_rows : Int32
+  unique_parts : Array[String]
+}
+pub fn BoardExtract::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn BoardExtract::to_json(Self) -> @json.Json
+pub impl @json.FromJson for BoardExtract
+pub impl @json.ToJson for BoardExtract
+
+pub(all) struct BomShiftBundle {
+  shift : Shift
+  boards : Array[BoardExtract]
+  part_to_feeder : Array[(String, String)]
+  precedences : Array[Precedence]
+}
+pub fn BomShiftBundle::to_json(Self) -> @json.Json
+pub impl @json.ToJson for BomShiftBundle
+
+pub(all) struct CatalogItem {
+  part_id : String
+  feeder_id : String
+  tape_mm : Int32
+  width : Int32
+  starts : Array[Int32]
+  load : Int32
+  unload : Int32
+  locked : Bool
+  initial_slot : Int32
+}
+pub fn CatalogItem::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn CatalogItem::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CatalogItem
+pub impl @json.ToJson for CatalogItem
+
 pub(all) struct Diagnosis {
   status : String
   job : String
@@ -56,6 +126,30 @@ pub(all) struct Diagnosis {
 }
 pub fn Diagnosis::to_json(Self) -> @json.Json
 pub impl @json.ToJson for Diagnosis
+
+pub(all) struct FamilyBatch {
+  family_id : Int32
+  start_step : Int32
+  end_step : Int32
+  jobs : Array[String]
+  union_feeders : Array[String]
+  positions : Array[Int32]
+  setup_cost : Int32
+}
+pub fn FamilyBatch::to_json(Self) -> @json.Json
+pub impl @json.ToJson for FamilyBatch
+
+pub(all) struct FamilyOutcome {
+  status : String
+  job : String
+  family_count : Int32
+  total_cost : Int32?
+  probes : Int32
+  families : Array[FamilyBatch]
+  plan : Plan?
+}
+pub fn FamilyOutcome::to_json(Self) -> @json.Json
+pub impl @json.ToJson for FamilyOutcome
 
 pub(all) struct Feeder {
   id : String
@@ -69,6 +163,17 @@ pub fn Feeder::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.Js
 pub fn Feeder::to_json(Self) -> @json.Json
 pub impl @json.FromJson for Feeder
 pub impl @json.ToJson for Feeder
+
+pub(all) struct FeederChurn {
+  feeder : String
+  loads : Int32
+  unloads : Int32
+  jobs_required : Int32
+  steps_mounted : Int32
+  cost : Int32
+}
+pub fn FeederChurn::to_json(Self) -> @json.Json
+pub impl @json.ToJson for FeederChurn
 
 pub(all) struct Finding {
   code : String
@@ -108,6 +213,71 @@ pub fn Plan::to_json(Self) -> @json.Json
 pub impl @json.FromJson for Plan
 pub impl @json.ToJson for Plan
 
+pub(all) struct PlanAudit {
+  total_cost : Int32
+  no_retain_cost : Int32
+  retention_savings : Int32
+  total_loads : Int32
+  total_unloads : Int32
+  zero_change_steps : Int32
+  peak_occupied_slots : Int32
+  available_slots : Int32
+  steps : Array[StepAudit]
+  feeder_churn : Array[FeederChurn]
+}
+pub fn PlanAudit::to_json(Self) -> @json.Json
+pub impl @json.ToJson for PlanAudit
+
+pub(all) struct PlanComparison {
+  baseline_cost : Int32
+  candidate_cost : Int32
+  saved_cost : Int32
+  baseline_actions : Int32
+  candidate_actions : Int32
+  saved_actions : Int32
+  baseline_zero_change_steps : Int32
+  candidate_zero_change_steps : Int32
+}
+pub fn PlanComparison::to_json(Self) -> @json.Json
+pub impl @json.ToJson for PlanComparison
+
+pub(all) struct Precedence {
+  before : String
+  after : String
+}
+pub fn Precedence::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn Precedence::to_json(Self) -> @json.Json
+pub impl @json.FromJson for Precedence
+pub impl @json.ToJson for Precedence
+
+pub(all) struct RepairOutcome {
+  status : String
+  from_step : Int32
+  evicted_feeders : Array[String]
+  original_cost : Int32
+  repaired_cost : Int32?
+  delta_cost : Int32?
+  disrupted_slots : Int32
+  probes : Int32
+  post_fault_shift : Shift?
+  plan : Plan?
+}
+pub fn RepairOutcome::to_json(Self) -> @json.Json
+pub impl @json.ToJson for RepairOutcome
+
+pub(all) struct SequenceOutcome {
+  status : String
+  order : Array[String]
+  fixed_cost : Int32?
+  best_cost : Int32?
+  saved_cost : Int32?
+  evaluated_orders : Int32
+  probes : Int32
+  plan : Plan?
+}
+pub fn SequenceOutcome::to_json(Self) -> @json.Json
+pub impl @json.ToJson for SequenceOutcome
+
 pub(all) struct Shift {
   slots : Int32
   blocked : Array[Int32]
@@ -130,6 +300,19 @@ pub fn Step::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.Json
 pub fn Step::to_json(Self) -> @json.Json
 pub impl @json.FromJson for Step
 pub impl @json.ToJson for Step
+
+pub(all) struct StepAudit {
+  step : Int32
+  job : String
+  loads : Int32
+  unloads : Int32
+  cost : Int32
+  active_slots : Int32
+  idle_slots : Int32
+  free_slots : Int32
+}
+pub fn StepAudit::to_json(Self) -> @json.Json
+pub impl @json.ToJson for StepAudit
 
 pub(all) struct Verification {
   cost : Int32?

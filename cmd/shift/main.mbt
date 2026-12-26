@@ -4,16 +4,24 @@ suberror Usage {
 }
 
 ///|
-const VERSION : String = "0.1.4"
+const VERSION : String = "0.2.0"
 
 ///|
 let help : String =
   #|  solve SHIFT.json [BUDGET]
   #|  quick SHIFT.json [BUDGET]
+  #|  ktns SHIFT.json [BUDGET]
   #|  greedy SHIFT.json
+  #|  sequence SHIFT.json [PRECEDENCES.json|-] [BUDGET]
+  #|  repair SHIFT.json PLAN.json FROM_STEP BLOCKED_CSV [BUDGET]
+  #|  families SHIFT.json [BUDGET]
   #|  verify SHIFT.json PLAN.json
   #|  sheet SHIFT.json PLAN.json
+  #|  audit SHIFT.json PLAN.json
+  #|  rack-map SHIFT.json PLAN.json
   #|  diagnose SHIFT.json JOB [BUDGET]
+  #|  import-openpnp BOARD_NAME BOARD.xml [SLOTS] [CATALOG.json]
+  #|  import-csv BOARD_NAME PNP.csv [SLOTS] [CATALOG.json]
   #|Exit 0 success, 1 infeasible or rejected plan, 2 input error, 3 search limit.
   #|
 
@@ -36,21 +44,50 @@ async fn read_json(path : String) -> String {
 }
 
 ///|
-fn read_budget(token : String) -> Int32 raise Usage {
+fn read_positive_int(
+  token : String,
+  low : Int32,
+  high : Int32,
+  label : String,
+) -> Int32 raise Usage {
   if token.is_empty() || token.length() > 7 {
-    raise Usage("use a budget in 1..2000000")
+    raise Usage("use a \{label} in \{low}..\{high}")
   }
-  let mut budget = 0
+  let mut value = 0
   for c in token {
     match c {
-      '0'..<='9' => budget = budget * 10 + c.to_int() - '0'.to_int()
-      _ => raise Usage("budget must be an integer")
+      '0'..<='9' => value = value * 10 + c.to_int() - '0'.to_int()
+      _ => raise Usage("\{label} must be an integer")
     }
   }
-  if budget < 1 || budget > 2000000 {
-    raise Usage("use a budget in 1..2000000")
+  if value < low || value > high {
+    raise Usage("use a \{label} in \{low}..\{high}")
   }
-  budget
+  value
+}
+
+///|
+fn read_budget(token : String) -> Int32 raise Usage {
+  read_positive_int(token, 1, 2000000, "budget")
+}
+
+///|
+fn read_slot_csv(token : String) -> Array[Int32] raise Usage {
+  if token.is_empty() {
+    raise Usage("blocked slot CSV must not be empty")
+  }
+  let out : Array[Int32] = []
+  let mut part = StringBuilder()
+  for c in token {
+    if c == ',' {
+      out.push(read_positive_int(part.to_string(), 1, 64, "slot"))
+      part = StringBuilder()
+    } else {
+      part.write_char(c)
+    }
+  }
+  out.push(read_positive_int(part.to_string(), 1, 64, "slot"))
+  out
 }
 
 ///|
@@ -111,7 +148,8 @@ async fn run(args : Array[String]) -> Int32 {
       @io.Writer::write(@stdio.stdout, VERSION + "\n")
       0
     }
-    ["solve" | "quick", path] | ["solve" | "quick", path, _] => {
+    ["solve" | "quick" | "ktns", path]
+    | ["solve" | "quick" | "ktns", path, _] => {
       let budget = if args.length() == 3 {
         read_budget(args[2])
       } else {
@@ -120,8 +158,10 @@ async fn run(args : Array[String]) -> Int32 {
       let s = @feeder_shift.decode_shift(read_json(path))
       let result = if args[0] == "solve" {
         @feeder_shift.solve(s, budget~)
-      } else {
+      } else if args[0] == "quick" {
         @feeder_shift.quick(s, budget~)
+      } else {
+        @feeder_shift.ktns(s, budget~)
       }
       write_plan(result)
     }
@@ -130,7 +170,69 @@ async fn run(args : Array[String]) -> Int32 {
       let result = @feeder_shift.greedy_outcome(s)
       write_plan(result)
     }
-    ["verify" | "sheet", path, plan_path] => {
+    ["sequence", path] | ["sequence", path, _] | ["sequence", path, _, _] => {
+      let s = @feeder_shift.decode_shift(read_json(path))
+      let precedences = if args.length() >= 3 && args[2] != "-" {
+        @feeder_shift.decode_precedences(read_json(args[2]))
+      } else {
+        []
+      }
+      let budget = if args.length() == 4 {
+        read_budget(args[3])
+      } else {
+        500000
+      }
+      let out = @feeder_shift.optimize_sequence(s, precedences~, budget~)
+      write(out.to_json())
+      match out.plan {
+        Some(_) => 0
+        None => if out.status == "infeasible" { 1 } else { 3 }
+      }
+    }
+    ["repair", path, plan_path, step_tok, blocked_tok]
+    | ["repair", path, plan_path, step_tok, blocked_tok, _] => {
+      let s = @feeder_shift.decode_shift(read_json(path))
+      let p = @feeder_shift.decode_plan(read_json(plan_path))
+      let from_step = read_positive_int(
+        step_tok,
+        1,
+        s.jobs.length(),
+        "from_step",
+      )
+      let newly_blocked = read_slot_csv(blocked_tok)
+      let budget = if args.length() == 6 {
+        read_budget(args[5])
+      } else {
+        500000
+      }
+      let out = @feeder_shift.repair_plan(
+        s,
+        p,
+        from_step,
+        newly_blocked,
+        budget~,
+      )
+      write(out.to_json())
+      match out.plan {
+        Some(_) => 0
+        None => if out.status == "infeasible" { 1 } else { 3 }
+      }
+    }
+    ["families", path] | ["families", path, _] => {
+      let budget = if args.length() == 3 {
+        read_budget(args[2])
+      } else {
+        500000
+      }
+      let s = @feeder_shift.decode_shift(read_json(path))
+      let out = @feeder_shift.cluster_families(s, budget~)
+      write(out.to_json())
+      match out.plan {
+        Some(_) => 0
+        None => if out.status == "infeasible" { 1 } else { 3 }
+      }
+    }
+    ["verify" | "sheet" | "audit" | "rack-map", path, plan_path] => {
       let s = @feeder_shift.decode_shift(read_json(path))
       let p = @feeder_shift.decode_plan(read_json(plan_path))
       let result = @feeder_shift.verify(s, p)
@@ -140,8 +242,15 @@ async fn run(args : Array[String]) -> Int32 {
       } else {
         if args[0] == "verify" {
           write(result.to_json())
-        } else {
+        } else if args[0] == "sheet" {
           @io.Writer::write(@stdio.stdout, sheet(s, p))
+        } else if args[0] == "audit" {
+          write(@feeder_shift.audit_plan(s, p).to_json())
+        } else {
+          @io.Writer::write(
+            @stdio.stdout,
+            @feeder_shift.render_rack_ascii(s, p),
+          )
         }
         0
       }
@@ -170,6 +279,34 @@ async fn run(args : Array[String]) -> Int32 {
         "infeasible" => 1
         _ => 3
       }
+    }
+    ["import-openpnp" | "import-csv", board_name, src_path]
+    | ["import-openpnp" | "import-csv", board_name, src_path, _]
+    | ["import-openpnp" | "import-csv", board_name, src_path, _, _] => {
+      let slots = if args.length() >= 4 {
+        read_positive_int(args[3], 1, 64, "slots")
+      } else {
+        16
+      }
+      let catalog = if args.length() == 5 {
+        @feeder_shift.decode_catalog(read_json(args[4]))
+      } else {
+        []
+      }
+      let raw = read_json(src_path)
+      let extracts = if args[0] == "import-openpnp" {
+        @feeder_shift.parse_openpnp_board_xml(board_name, raw)
+      } else {
+        @feeder_shift.parse_pnp_csv(board_name, raw)
+      }
+      let bundle = @feeder_shift.build_shift_from_extracts(
+        slots,
+        [],
+        extracts,
+        catalog~,
+      )
+      write(@feeder_shift.encode_shift(bundle.shift))
+      0
     }
     _ => raise Usage("invalid command or arguments; see --help")
   }

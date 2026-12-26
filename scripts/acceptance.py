@@ -10,6 +10,14 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = ("native", "js", "wasm-gc", "wasm")
 LICENSE_SHA256 = "a5db0c6fd000a5f2a48f2ec1f94fec8fb21c79618695fff046eb1449412955b3"
+EXAMPLE_EXPECTATIONS = (
+    ("examples/api_plan", "schema=1 jobs=2 optimal_cost=6 replay=ok"),
+    ("examples/openpnp_import", "boards=3 feeders=5 best_cost=22 replay=ok"),
+    ("examples/sequence_precedence", "status=optimal fixed=61 best=31 saved=30 replay=ok"),
+    ("examples/ktns_dense_rack", "status=feasible ktns_cost=56 quick_cost=61 retention_saved=23"),
+    ("examples/shopfloor_repair", "status=optimal evicted=1 orig=5 repaired=18 replay=ok"),
+    ("examples/family_clustering", "status=optimal families=2 zero_change_steps=4 cost=23 replay=ok"),
+)
 
 
 def verify_package():
@@ -26,7 +34,17 @@ def verify_package():
         names = package.namelist()
         required = {
             "LICENSE", "THIRD_PARTY_NOTICES.md", "README.md", "moon.mod",
-            "cmd/shift/main.mbt", "examples/api_plan/main.mbt", "examples/lookahead.json",
+            "import_bom.mbt", "sequence.mbt", "repair_analysis.mbt",
+            "cmd/shift/main.mbt",
+            "examples/api_plan/main.mbt",
+            "examples/openpnp_import/main.mbt",
+            "examples/sequence_precedence/main.mbt",
+            "examples/ktns_dense_rack/main.mbt",
+            "examples/shopfloor_repair/main.mbt",
+            "examples/family_clustering/main.mbt",
+            "examples/lookahead.json",
+            "examples/fixtures/sensor-hub.board.xml",
+            "examples/fixtures/power-stage-pnp.csv",
         }
         if not required.issubset(names) or len(set(names)) != len(names) or package.testzip():
             raise RuntimeError("invalid, incomplete or duplicate file entries in the package")
@@ -64,9 +82,9 @@ def run_matrix(args, records):
 
     version = run(args.moon, "version", "--all")
     records[-1]["output"] = version
-    if args.compiler and f"moonc v{args.compiler} " not in version:
+    if args.compiler and f"moonc v{args.compiler}" not in version:
         records[-1]["status"] = "FAIL"
-        raise RuntimeError(f"expected compiler {args.compiler}")
+        raise RuntimeError(f"expected compiler prefix {args.compiler}, got:\n{version}")
     run(args.moon, "fmt", "--check")
     if args.include_default:
         for command in ("check", "build", "test"):
@@ -80,14 +98,16 @@ def run_matrix(args, records):
         records[-1]["tests"] = next(
             line for line in test_output.splitlines() if "Total tests:" in line
         )
-        output = run(args.moon, "run", *flags, "examples/api_plan")
-        expected = "schema=1 jobs=2 optimal_cost=6 replay=ok"
-        if expected not in output:
-            records[-1]["status"] = "FAIL"
-            raise RuntimeError("library example did not print the verified result")
-        records[-1]["output"] = expected
+        for example_pkg, expected in EXAMPLE_EXPECTATIONS:
+            output = run(args.moon, "run", *flags, example_pkg)
+            if expected not in output:
+                records[-1]["status"] = "FAIL"
+                raise RuntimeError(f"{example_pkg} on {backend} did not print '{expected}'")
+            records[-1]["output"] = expected
     run(args.moon, "info")
     executable = ROOT / "_build/native/release/build/cmd/shift/shift.exe"
+    if not executable.exists():
+        executable = ROOT / "_build/native/release/build/cmd/shift/shift"
     scratch = ("--scratch", args.scratch) if args.scratch else ()
     run(args.python, "scripts/smoke.py", "--exe", str(executable), *scratch)
     oracle = run(args.python, "scripts/oracle.py", "--exe", str(executable), *scratch)
@@ -106,7 +126,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--moon", default="moon")
     parser.add_argument("--python", default=sys.executable)
-    parser.add_argument("--compiler", default="1.0.0-rc2+ca74ebe6d")
+    parser.add_argument("--compiler", default="1.0.0-rc3+59b6157b9")
     parser.add_argument("--scratch")
     parser.add_argument("--report", type=Path, default=ROOT / "_build" / "acceptance.json")
     parser.add_argument("--include-default", action="store_true")
