@@ -1,0 +1,7 @@
+[
+  { "part_id": "R0402-10K", "feeder_id": "F-R10K", "tape_mm": 8, "load": 2, "unload": 1 },
+  { "part_id": "C0402-100N", "feeder_id": "F-C100N", "tape_mm": 8, "load": 2, "unload": 1 },
+  { "part_id": "QFP48-MCU", "feeder_id": "F-MCU", "tape_mm": 24, "starts": [1, 4], "load": 8, "unload": 5 },
+  { "part_id": "USBC-16P", "feeder_id": "F-USBC", "tape_mm": 16, "starts": [4, 7], "load": 6, "unload": 4 },
+  { "part_id": "SOIC8-FLASH", "feeder_id": "F-FLASH", "tape_mm": 12, "load": 4, "unload": 2 }
+]

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openpnp-board version="1.1" name="SensorHub">
+  <dimensions units="Millimeters" x="65.0" y="42.0" z="1.6"/>
+  <placements>
+    <placement id="FID1" side="Top" part-id="FIDUCIAL-1MM" type="Fiducial" enabled="true"/>
+    <placement id="R1" side="Top" part-id="R0402-10K" type="Place" enabled="true"/>
+    <placement id="R2" side="Top" part-id="R0402-10K" type="Place" enabled="true"/>
+    <placement id="C1" side="Top" part-id="C0402-100N" type="Place" enabled="true"/>
+    <placement id="U1" side="Top" part-id="QFP48-MCU" type="Place" enabled="true"/>
+    <placement id="J1" side="Top" part-id="USBC-16P" type="Place" enabled="true"/>
+    <placement id="TP1" side="Top" part-id="TESTPOINT" type="Place" enabled="false"/>
+    <placement id="C2" side="Bottom" part-id="C0402-100N" type="Place" enabled="true"/>
+    <placement id="R3" side="Bottom" part-id="R0402-10K" type="Place" enabled="true"/>
+    <placement id="U2" side="Bottom" part-id="SOIC8-FLASH" type="Place" enabled="true"/>
+  </placements>
+</openpnp-board>
