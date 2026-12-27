@@ -208,3 +208,38 @@ pub fn decode_catalog(text : String) -> Array[CatalogItem] raise InputError {
     e => raise Invalid("catalog field type: " + e.to_string())
   }
 }
+
+///|
+/// Decode a `schema = 1` component reel specification and per-job placement demand JSON document.
+pub fn decode_reel_input(
+  text : String,
+) -> (Array[ReelSpec], Array[JobDemand]) raise InputError {
+  let value = parse_document(text)
+  let doc = object_fields(value, ["schema", "reels", "demands"], "reel_input")
+  check_schema(doc["schema"])
+  for item in list(doc["reels"], 32, "reels") {
+    let r = object_fields(
+      item,
+      ["feeder", "capacity", "initial_remaining", "splice_weight"],
+      "reel",
+    )
+    check_number(r["capacity"], "capacity")
+    check_number(r["initial_remaining"], "initial_remaining")
+    check_number(r["splice_weight"], "splice_weight")
+  }
+  for item in list(doc["demands"], 64, "demands") {
+    let d = object_fields(item, ["job", "boards", "placements"], "demand")
+    check_number(d["boards"], "boards")
+    for p in list(d["placements"], 32, "placements") {
+      let pf = object_fields(p, ["feeder", "per_board"], "placement")
+      check_number(pf["per_board"], "per_board")
+    }
+  }
+  let reels : Array[ReelSpec] = @json.from_json(doc["reels"]) catch {
+    e => raise Invalid("reels field type: " + e.to_string())
+  }
+  let demands : Array[JobDemand] = @json.from_json(doc["demands"]) catch {
+    e => raise Invalid("demands field type: " + e.to_string())
+  }
+  (reels, demands)
+}

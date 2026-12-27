@@ -24,6 +24,6 @@ python scripts/reference.py --exe _build/native/release/build/cmd/shift/shift.ex
 
 全序列规划在第一单把共享电阻装到第 4 槽，给下一单的宽连接器保留第 1 至 2 槽，避免额外卸下和重装。四单依次需要 3、9、3、0 个动作。`verify` 独立复算总权重为 48。Z3 建模每一单的全部在架状态，允许提前装卸，独立检查可行性和最优权重。
 
-2026 年 12 月 11 日在 Windows x64、Intel Core i7-14650HX、Python 3.13.12、MoonBit RC1 Native Release 下，发布提交的 CLI 对样板工单连续运行 9 次，中位 28.010 ms、最大 48.147 ms。Z3 4.15.4 的同一输入建模加求解为 218.749 ms（一次）。CLI 计时含进程启动和 JSON 读写，两条路径的测量边界不同。实验同时检查重复执行输出一致。Ubuntu CI 上的相同实验也得到权重 48 与贪心权重 53。[发布 CI](https://github.com/SongYZZZ/moon-feeder-shift/actions/runs/48738762922)
+2026 年 12 月 27 日在 Windows x64、Python 3.13、`moonc v1.0.0-rc3+59b6157b9` Native Release 下，CLI 对 OpenPnP 样板工单连续运行 9 次，中位 25.914 ms、最大 38.420 ms；Z3 `4.15.4` 对同一输入建模加求解耗时 230.211 ms（一次）。CLI 计时含进程启动和 JSON 读写，两条路径的测量边界不同。实验同时检查 9 次重复执行输出逐字节一致，Ubuntu CI 上的相同实验同样得到最优权重 48 与贪心权重 53。多求解器批处理吞吐基准见 [性能基准](BENCHMARKS.md)。
 
 另对同一输入独立启动 Native Release CLI 9 次，在进程运行中以约 1 ms 的间隔读取 Windows PeakWorkingSet64。最大观测值为 6,807,552 字节（约 6.49 MiB），属于采样结果。

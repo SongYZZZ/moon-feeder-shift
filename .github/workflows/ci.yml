@@ -34,20 +34,20 @@ jobs:
           if-no-files-found: warn
 
   registry-install:
-    name: Clean mooncakes.io Install (moon add SongYZZZ/moon-feeder-shift@0.2.0)
+    name: Clean mooncakes.io Install (moon add SongYZZZ/moon-feeder-shift@0.3.0)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - uses: hustcer/setup-moonbit@v1.27
-      - name: Install from mooncakes.io and run v0.2.0 API across native, js, wasm-gc, and wasm
+      - name: Install from mooncakes.io and run v0.3.0 API across native, js, wasm-gc, and wasm
         run: |
           mkdir -p /tmp/feeder-shift-consumer && cd /tmp/feeder-shift-consumer
           moon update
           moon new consumer
           cd consumer
-          moon add SongYZZZ/moon-feeder-shift@0.2.0
+          moon add SongYZZZ/moon-feeder-shift@0.3.0
           echo "a5db0c6fd000a5f2a48f2ec1f94fec8fb21c79618695fff046eb1449412955b3  .mooncakes/SongYZZZ/moon-feeder-shift/LICENSE" | sha256sum -c -
           cat > cmd/main/moon.pkg <<'EOF'
           import {
@@ -65,7 +65,7 @@ jobs:
               #|</placements></openpnp-board>
             let extracts = @shift.parse_openpnp_board_xml("BoardA", xml) catch { _ => abort("xml failed") }
             let bundle = @shift.build_shift_from_extracts(4, [], extracts) catch { _ => abort("bundle failed") }
-            let seq = @shift.optimize_sequence(bundle.shift, precedences=bundle.precedences) catch { _ => abort("sequence failed") }
+            let seq = @shift.sequence_shift(bundle.shift, precedences=bundle.precedences) catch { _ => abort("sequence failed") }
             let plan = seq.plan.unwrap()
             let reordered = @shift.reorder_shift(bundle.shift, seq.order) catch { _ => abort("reorder failed") }
             let replayed = @shift.verify(reordered, @shift.decode_plan(@shift.encode_plan(plan).stringify())) catch {
@@ -73,17 +73,21 @@ jobs:
             }
             let rep = @shift.repair_plan(reordered, plan, 2, [4]) catch { _ => abort("repair failed") }
             let fam = @shift.cluster_families(reordered) catch { _ => abort("families failed") }
+            let split = @shift.plan_bank_split(reordered, 2) catch { _ => abort("split failed") }
             let ktns_res = @shift.ktns(reordered) catch { _ => abort("ktns failed") }
             let audit = @shift.audit_plan(reordered, plan) catch { _ => abort("audit failed") }
+            let bench = @shift.run_benchmark_suite(iterations=1) catch { _ => abort("bench failed") }
             guard seq.status == "optimal" &&
               replayed.cost == seq.best_cost &&
               rep.status == "optimal" &&
               fam.status == "optimal" &&
+              split.status == "optimal" &&
               ktns_res.status == "feasible" &&
-              audit.total_cost == plan.cost else {
-              abort("unexpected v0.2.0 consumer verification state")
+              audit.total_cost == plan.cost &&
+              bench.total_verifications == 5 else {
+              abort("unexpected v0.3.0 consumer verification state")
             }
-            println("moon-feeder-shift@0.2.0 cost=\{plan.cost} families=\{fam.family_count} replay=ok")
+            println("moon-feeder-shift@0.3.0 cost=\{plan.cost} families=\{fam.family_count} split=\{split.split_cost.unwrap()} replay=ok")
           }
           EOF
           moon run --target native cmd/main

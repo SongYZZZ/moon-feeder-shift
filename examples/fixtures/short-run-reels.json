@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "reels": [
+    { "feeder": "terminal", "capacity": 500, "initial_remaining": 120, "splice_weight": 5 },
+    { "feeder": "connector", "capacity": 400, "initial_remaining": 80, "splice_weight": 6 },
+    { "feeder": "resistor", "capacity": 5000, "initial_remaining": 600, "splice_weight": 3 },
+    { "feeder": "capacitor", "capacity": 4000, "initial_remaining": 500, "splice_weight": 3 },
+    { "feeder": "diode", "capacity": 3000, "initial_remaining": 900, "splice_weight": 4 },
+    { "feeder": "sensor", "capacity": 1000, "initial_remaining": 150, "splice_weight": 5 }
+  ],
+  "demands": [
+    {
+      "job": "logic",
+      "boards": 30,
+      "placements": [
+        { "feeder": "resistor", "per_board": 12 },
+        { "feeder": "capacitor", "per_board": 8 },
+        { "feeder": "sensor", "per_board": 3 }
+      ]
+    },
+    {
+      "job": "power",
+      "boards": 25,
+      "placements": [
+        { "feeder": "capacitor", "per_board": 6 },
+        { "feeder": "terminal", "per_board": 4 },
+        { "feeder": "diode", "per_board": 5 }
+      ]
+    },
+    {
+      "job": "io",
+      "boards": 25,
+      "placements": [
+        { "feeder": "connector", "per_board": 4 },
+        { "feeder": "resistor", "per_board": 10 },
+        { "feeder": "capacitor", "per_board": 6 }
+      ]
+    },
+    {
+      "job": "logic-repeat",
+      "boards": 30,
+      "placements": [
+        { "feeder": "resistor", "per_board": 12 },
+        { "feeder": "capacitor", "per_board": 8 },
+        { "feeder": "sensor", "per_board": 3 }
+      ]
+    }
+  ]
+}

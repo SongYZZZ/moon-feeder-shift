@@ -17,6 +17,7 @@ EXAMPLE_EXPECTATIONS = (
     ("examples/ktns_dense_rack", "status=feasible ktns_cost=56 quick_cost=61 retention_saved=23"),
     ("examples/shopfloor_repair", "status=optimal evicted=1 orig=5 repaired=18 replay=ok"),
     ("examples/family_clustering", "status=optimal families=2 zero_change_steps=4 cost=23 replay=ok"),
+    ("examples/dual_bank_and_reels", "status=optimal split_cost=19 static_left=2 splices=2 grand=31"),
 )
 
 
@@ -34,7 +35,7 @@ def verify_package():
         names = package.namelist()
         required = {
             "LICENSE", "THIRD_PARTY_NOTICES.md", "README.md", "moon.mod",
-            "import_bom.mbt", "sequence.mbt", "repair_analysis.mbt",
+            "import_bom.mbt", "sequence.mbt", "repair_analysis.mbt", "bank_reel.mbt",
             "cmd/shift/main.mbt",
             "examples/api_plan/main.mbt",
             "examples/openpnp_import/main.mbt",
@@ -42,6 +43,7 @@ def verify_package():
             "examples/ktns_dense_rack/main.mbt",
             "examples/shopfloor_repair/main.mbt",
             "examples/family_clustering/main.mbt",
+            "examples/dual_bank_and_reels/main.mbt",
             "examples/lookahead.json",
             "examples/fixtures/sensor-hub.board.xml",
             "examples/fixtures/power-stage-pnp.csv",

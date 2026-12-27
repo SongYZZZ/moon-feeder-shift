@@ -429,3 +429,144 @@ pub impl ToJson for PlanComparison with fn to_json(self) {
     "candidate_zero_change_steps": Json(self.candidate_zero_change_steps),
   }
 }
+
+///|
+pub impl ToJson for BankSplitReport with fn to_json(self) {
+  let document : Json = {
+    "status": Json(self.status),
+    "job": Json(self.job),
+    "left_slots": Json(self.left_slots),
+    "right_slots": Json(self.right_slots),
+    "left_actions": Json(self.left_actions),
+    "right_actions": Json(self.right_actions),
+    "left_cost": Json(self.left_cost),
+    "right_cost": Json(self.right_cost),
+    "static_left_feeders": Json(self.static_left_feeders),
+    "static_right_feeders": Json(self.static_right_feeders),
+    "probes": Json(self.probes),
+  }
+  if document is Object(fields) {
+    if self.unsplit_cost is Some(uc) {
+      fields["unsplit_cost"] = Json(uc)
+    }
+    if self.split_cost is Some(sc) {
+      fields["split_cost"] = Json(sc)
+    }
+    if self.boundary_penalty is Some(bp) {
+      fields["boundary_penalty"] = Json(bp)
+    }
+    if self.plan is Some(p) {
+      fields["plan"] = Json(p)
+    }
+  }
+  document
+}
+
+///|
+pub impl @json.FromJson for ReelSpec with fn from_json(value, path) {
+  let fields = json_fields(value, path)
+  {
+    feeder: required_field(fields, "feeder", path),
+    capacity: required_field(fields, "capacity", path),
+    initial_remaining: required_field(fields, "initial_remaining", path),
+    splice_weight: required_field(fields, "splice_weight", path),
+  }
+}
+
+///|
+pub impl ToJson for ReelSpec with fn to_json(self) {
+  {
+    "feeder": Json(self.feeder),
+    "capacity": Json(self.capacity),
+    "initial_remaining": Json(self.initial_remaining),
+    "splice_weight": Json(self.splice_weight),
+  }
+}
+
+///|
+pub impl @json.FromJson for PartDemand with fn from_json(value, path) {
+  let fields = json_fields(value, path)
+  {
+    feeder: required_field(fields, "feeder", path),
+    per_board: required_field(fields, "per_board", path),
+  }
+}
+
+///|
+pub impl ToJson for PartDemand with fn to_json(self) {
+  { "feeder": Json(self.feeder), "per_board": Json(self.per_board) }
+}
+
+///|
+pub impl @json.FromJson for JobDemand with fn from_json(value, path) {
+  let fields = json_fields(value, path)
+  {
+    job: required_field(fields, "job", path),
+    boards: required_field(fields, "boards", path),
+    placements: required_field(fields, "placements", path),
+  }
+}
+
+///|
+pub impl ToJson for JobDemand with fn to_json(self) {
+  {
+    "job": Json(self.job),
+    "boards": Json(self.boards),
+    "placements": Json(self.placements),
+  }
+}
+
+///|
+pub impl ToJson for SpliceEvent with fn to_json(self) {
+  {
+    "step": Json(self.step),
+    "job": Json(self.job),
+    "feeder": Json(self.feeder),
+    "slot": Json(self.slot),
+    "trigger_board": Json(self.trigger_board),
+    "splices_in_job": Json(self.splices_in_job),
+    "splice_cost": Json(self.splice_cost),
+    "remaining_after_job": Json(self.remaining_after_job),
+  }
+}
+
+///|
+pub impl ToJson for FeederReelSummary with fn to_json(self) {
+  {
+    "feeder": Json(self.feeder),
+    "capacity": Json(self.capacity),
+    "initial_remaining": Json(self.initial_remaining),
+    "consumed_parts": Json(self.consumed_parts.to_double()),
+    "splices": Json(self.splices),
+    "splice_cost": Json(self.splice_cost),
+    "ending_remaining": Json(self.ending_remaining),
+  }
+}
+
+///|
+pub impl ToJson for ReelPlanReport with fn to_json(self) {
+  {
+    "changeover_cost": Json(self.changeover_cost),
+    "total_splices": Json(self.total_splices),
+    "total_splice_cost": Json(self.total_splice_cost),
+    "grand_total_cost": Json(self.grand_total_cost),
+    "total_boards": Json(self.total_boards.to_double()),
+    "total_placements": Json(self.total_placements.to_double()),
+    "events": Json(self.events),
+    "feeders": Json(self.feeders),
+  }
+}
+
+///|
+pub impl ToJson for BenchmarkSummary with fn to_json(self) {
+  {
+    "iterations": Json(self.iterations),
+    "total_verifications": Json(self.total_verifications),
+    "openpnp_optimal_cost": Json(self.openpnp_optimal_cost),
+    "dense_ktns_cost": Json(self.dense_ktns_cost),
+    "dag_16job_sequenced_cost": Json(self.dag_16job_sequenced_cost),
+    "repair_cost": Json(self.repair_cost),
+    "bank_split_cost": Json(self.bank_split_cost),
+    "total_splices": Json(self.total_splices),
+  }
+}

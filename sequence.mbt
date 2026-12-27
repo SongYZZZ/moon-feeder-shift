@@ -425,14 +425,14 @@ pub fn ktns(s : Shift, budget~ : Int32 = 500000) -> Outcome raise InputError {
   let mut total_cost = 0
 
   for t, job in s.jobs {
-    // Compute future slot demand score for jobs (t+1)..<n_jobs
-    let slot_pressure : Array[Int32] = Array::make(s.slots + 1, 0)
+    // Compute future slot demand score for jobs (t+1)..<n_jobs in Int64 to prevent Int32 overflow
+    let slot_pressure : Array[Int64] = Array::make(s.slots + 1, 0L)
     for u in (t + 1)..<n_jobs {
-      let horizon_weight = n_jobs - u
+      let horizon_weight = (n_jobs - u).to_int64()
       for i, f in s.feeders {
         if s.jobs[u].need.contains(f.id) && !valid_starts[i].is_empty() {
           // Tighter domain feeders exert higher pressure on their allowed slots
-          let scarcity = 64 / valid_starts[i].length() + 1
+          let scarcity = (64 / valid_starts[i].length() + 1).to_int64()
           for p in valid_starts[i] {
             for k in p..<(p + f.width) {
               slot_pressure[k] += horizon_weight * scarcity
@@ -486,7 +486,7 @@ pub fn ktns(s : Shift, budget~ : Int32 = 500000) -> Outcome raise InputError {
     for i in to_place {
       let f = s.feeders[i]
       let mut best_slot = -1
-      let mut best_score = 2147483647
+      let mut best_score : Int64 = 9223372036854775807L
       for p in valid_starts[i] {
         if total_probes >= budget {
           return {
@@ -501,7 +501,7 @@ pub fn ktns(s : Shift, budget~ : Int32 = 500000) -> Outcome raise InputError {
         total_probes += 1
         let evicted : Array[Int32] = []
         let mut blocked_by_mandatory = false
-        let mut pressure_sum = 0
+        let mut pressure_sum : Int64 = 0L
         for k in p..<(p + f.width) {
           pressure_sum += slot_pressure[k]
           let occ = owner[k]
@@ -522,21 +522,21 @@ pub fn ktns(s : Shift, budget~ : Int32 = 500000) -> Outcome raise InputError {
         if blocked_by_mandatory {
           continue
         }
-        // KTNS eviction score: vacant slots have 0 eviction cost; otherwise penalize evicting
-        // feeders needed soon (`next_use[t + 1][ev]` small) and heavy `(unload + load)` feeders!
-        let mut evict_score = 0
+        // KTNS eviction score in Int64: vacant slots have 0 eviction cost; otherwise penalize
+        // evicting feeders needed soon (`next_use[t + 1][ev]` small) and heavy `(unload + load)` feeders.
+        let mut evict_score : Int64 = 0L
         for ev in evicted {
           let dist = next_use[t + 1][ev] - t
-          let weight = s.feeders[ev].unload +
-            (if next_use[t + 1][ev] < n_jobs { s.feeders[ev].load } else { 0 })
-          let urgency = if dist >= n_jobs {
+          let weight = (s.feeders[ev].unload +
+          (if next_use[t + 1][ev] < n_jobs { s.feeders[ev].load } else { 0 })).to_int64()
+          let urgency = (if dist >= n_jobs {
             1
           } else {
             (n_jobs - dist + 1) * 100
-          }
-          evict_score += weight * urgency + 50
+          }).to_int64()
+          evict_score += weight * urgency + 50L
         }
-        let candidate_score = evict_score * 1000 + pressure_sum
+        let candidate_score = evict_score * 1000L + pressure_sum
         if candidate_score < best_score {
           best_score = candidate_score
           best_slot = p
@@ -657,5 +657,364 @@ pub fn ktns(s : Shift, budget~ : Int32 = 500000) -> Outcome raise InputError {
     edges: steps.length(),
     states: steps.length() + 1,
     plan: Some({ steps, cost: total_cost, }),
+  }
+}
+
+///|
+fn evaluate_order_cost(
+  s : Shift,
+  order_idx : Array[Int32],
+  step_budget : Int32,
+) -> (Int32?, Plan?, Int32, String) raise InputError {
+  let order_ids = order_idx.map(ix => s.jobs[ix].id)
+  let cand = reorder_shift(s, order_ids)
+  let k_res = ktns(cand, budget=step_budget)
+  match k_res.plan {
+    Some(kp) => (Some(kp.cost), Some(kp), k_res.probes, "feasible")
+    None => (None, None, k_res.probes, k_res.status)
+  }
+}
+
+///|
+fn respects_prereqs_order(
+  order_idx : Array[Int32],
+  prereqs : Array[Array[Int32]],
+) -> Bool {
+  let pos_of : Array[Int32] = Array::make(order_idx.length(), -1)
+  for pos, j in order_idx {
+    pos_of[j] = pos
+  }
+  for j in 0..<order_idx.length() {
+    for u in prereqs[j] {
+      if pos_of[u] >= pos_of[j] {
+        return false
+      }
+    }
+  }
+  true
+}
+
+///|
+/// Full-domain (`1..64` jobs) precedence-constrained batch sequencer.
+///
+/// Uses exact Branch-and-Bound (`optimize_sequence`) when `jobs.length() <= 12`
+/// and falls back seamlessly to topological weighted-overlap construction plus
+/// precedence-safe adjacent-swap and relocation local search for `13..64` jobs
+/// or dense racks whose per-job catalog exceeds exact enumeration limits.
+pub fn sequence_shift(
+  s : Shift,
+  precedences~ : Array[Precedence] = [],
+  budget~ : Int32 = 500000,
+) -> SequenceOutcome raise InputError {
+  let prereqs = validate_precedences(s, precedences)
+  if budget < 1 || budget > 2000000 {
+    raise Invalid("budget outside 1..2000000")
+  }
+  let m = s.jobs.length()
+  if m <= 12 {
+    let exact = optimize_sequence(s, precedences~, budget~)
+    if exact.status == "optimal" ||
+      exact.status == "feasible" ||
+      exact.status == "infeasible" {
+      return exact
+    }
+  }
+
+  let feeder_idx : Map[String, Int32] = Map([])
+  for i, f in s.feeders {
+    feeder_idx[f.id] = i
+  }
+  let job_need_mask : Array[Int32] = Array::make(m, 0)
+  for t, j in s.jobs {
+    let mut mask = 0
+    for id in j.need {
+      mask = mask | (1 << feeder_idx[id])
+    }
+    job_need_mask[t] = mask
+  }
+
+  let mut probes_used = 0
+  let mut evaluated_orders = 0
+  let per_eval_budget = if budget / 8 > 2000 { budget / 8 } else { budget }
+
+  // Verify every individual job is physically mountable before searching permutations
+  for j in s.jobs {
+    if probes_used >= budget {
+      return {
+        status: "limit",
+        order: [],
+        fixed_cost: None,
+        best_cost: None,
+        saved_cost: None,
+        evaluated_orders,
+        probes: probes_used,
+        plan: None,
+      }
+    }
+    let c = patterns(s, j, budget - probes_used, first_only=true)
+    probes_used += c.probes
+    if c.limited {
+      return {
+        status: "limit",
+        order: [],
+        fixed_cost: None,
+        best_cost: None,
+        saved_cost: None,
+        evaluated_orders,
+        probes: probes_used,
+        plan: None,
+      }
+    }
+    if c.rows.is_empty() {
+      return {
+        status: "infeasible",
+        order: [],
+        fixed_cost: None,
+        best_cost: None,
+        saved_cost: None,
+        evaluated_orders,
+        probes: probes_used,
+        plan: None,
+      }
+    }
+  }
+
+  let identity_order = Array::makei(m, i => i)
+  let mut fixed_cost_opt : Int32? = None
+  let mut best_order = identity_order.copy()
+  let mut best_cost : Int32 = 2147483647
+  let mut best_plan : Plan? = None
+
+  if respects_prereqs_order(identity_order, prereqs) && probes_used < budget {
+    let (fc, fp, pr, _) = evaluate_order_cost(
+      s,
+      identity_order,
+      budget - probes_used,
+    )
+    probes_used += pr
+    if fc is Some(c) {
+      evaluated_orders += 1
+      fixed_cost_opt = Some(c)
+      best_cost = c
+      best_plan = fp
+    }
+  }
+
+  // Build topological weighted-overlap greedy order
+  let indeg : Array[Int32] = Array::makei(m, j => prereqs[j].length())
+  let done : Array[Bool] = Array::make(m, false)
+  let greedy_order : Array[Int32] = []
+  let mut active_mask = 0
+  for i, p in s.initial {
+    if p > 0 {
+      active_mask = active_mask | (1 << i)
+    }
+  }
+  for _step in 0..<m {
+    let mut pick = -1
+    let mut best_gain : Int64 = -9223372036854775807L
+    for j in 0..<m {
+      if !done[j] && indeg[j] == 0 {
+        let need_m = job_need_mask[j]
+        let mut gain : Int64 = 0L
+        for i, f in s.feeders {
+          let bit = 1 << i
+          let w = (f.load + f.unload).to_int64()
+          if (need_m & bit) != 0 {
+            if (active_mask & bit) != 0 {
+              gain += w * 100L
+            } else {
+              gain -= f.load.to_int64() * 30L
+            }
+          }
+        }
+        if gain > best_gain {
+          best_gain = gain
+          pick = j
+        }
+      }
+    }
+    done[pick] = true
+    greedy_order.push(pick)
+    active_mask = job_need_mask[pick]
+    for v in 0..<m {
+      if !done[v] && prereqs[v].contains(pick) {
+        indeg[v] -= 1
+      }
+    }
+  }
+
+  if probes_used < budget {
+    let rem = if budget - probes_used < per_eval_budget {
+      budget - probes_used
+    } else {
+      per_eval_budget
+    }
+    let (gc, gp, pr, _) = evaluate_order_cost(s, greedy_order, rem)
+    probes_used += pr
+    if gc is Some(c) {
+      evaluated_orders += 1
+      if c < best_cost || best_plan is None {
+        best_cost = c
+        best_order = greedy_order.copy()
+        best_plan = gp
+      }
+    }
+  }
+
+  // Precedence-safe adjacent-swap and single-job relocation local search
+  let mut improved = true
+  let mut passes = 0
+  while improved && passes < 4 && probes_used < budget && best_plan is Some(_) {
+    improved = false
+    passes += 1
+    // Pass A: precedence-safe adjacent swaps
+    for idx in 0..<(m - 1) {
+      if probes_used >= budget {
+        break
+      }
+      let a = best_order[idx]
+      let b = best_order[idx + 1]
+      if prereqs[b].contains(a) {
+        continue
+      }
+      let trial = best_order.copy()
+      trial[idx] = b
+      trial[idx + 1] = a
+      let rem = if budget - probes_used < per_eval_budget {
+        budget - probes_used
+      } else {
+        per_eval_budget
+      }
+      let (tc, tp, pr, _) = evaluate_order_cost(s, trial, rem)
+      probes_used += pr
+      if tc is Some(c) {
+        evaluated_orders += 1
+        if c < best_cost {
+          best_cost = c
+          best_order = trial
+          best_plan = tp
+          improved = true
+        }
+      }
+    }
+    // Pass B: group jobs sharing heavy feeders via precedence-safe single-job insertion
+    for src in 1..<m {
+      if probes_used >= budget {
+        break
+      }
+      let job_u = best_order[src]
+      // Earliest index allowed by prerequisites of job_u
+      let mut min_dst = 0
+      for pos in 0..<src {
+        if prereqs[job_u].contains(best_order[pos]) {
+          min_dst = pos + 1
+        }
+      }
+      if min_dst >= src {
+        continue
+      }
+      // Pick target position immediately after most similar earlier job in min_dst..<src
+      let mut target_dst = -1
+      let mut best_sim : Int64 = 0L
+      for pos in min_dst..<src {
+        let shared = job_need_mask[job_u] & job_need_mask[best_order[pos]]
+        if shared != 0 {
+          let mut sim : Int64 = 0L
+          for i, f in s.feeders {
+            if ((shared >> i) & 1) == 1 {
+              sim += (f.load + f.unload).to_int64()
+            }
+          }
+          if sim > best_sim && pos + 1 < src {
+            best_sim = sim
+            target_dst = pos + 1
+          }
+        }
+      }
+      if target_dst >= min_dst && target_dst < src {
+        let trial : Array[Int32] = []
+        for pos in 0..<m {
+          if pos == target_dst {
+            trial.push(job_u)
+          }
+          if pos != src {
+            trial.push(best_order[pos])
+          }
+        }
+        if respects_prereqs_order(trial, prereqs) {
+          let rem = if budget - probes_used < per_eval_budget {
+            budget - probes_used
+          } else {
+            per_eval_budget
+          }
+          let (tc, tp, pr, _) = evaluate_order_cost(s, trial, rem)
+          probes_used += pr
+          if tc is Some(c) {
+            evaluated_orders += 1
+            if c < best_cost {
+              best_cost = c
+              best_order = trial
+              best_plan = tp
+              improved = true
+            }
+          }
+        }
+      }
+    }
+  }
+
+  match best_plan {
+    None =>
+      {
+        status: "limit",
+        order: [],
+        fixed_cost: fixed_cost_opt,
+        best_cost: None,
+        saved_cost: None,
+        evaluated_orders,
+        probes: probes_used,
+        plan: None,
+      }
+    Some(kp) => {
+      let order_ids = best_order.map(ix => s.jobs[ix].id)
+      let reordered = reorder_shift(s, order_ids)
+      // Upgrade rack plan with exact DP if budget permits and exact DP improves on KTNS
+      let mut final_plan = kp
+      let mut final_cost = kp.cost
+      if probes_used < budget {
+        let exact_try = solve(reordered, budget=budget - probes_used)
+        probes_used += exact_try.probes + exact_try.edges
+        if exact_try.plan is Some(ep) && ep.cost <= final_cost {
+          final_plan = ep
+          final_cost = ep.cost
+        }
+      }
+      // Also upgrade fixed_cost with exact DP when initial order respected precedences
+      if respects_prereqs_order(identity_order, prereqs) && probes_used < budget {
+        let fixed_exact = solve(s, budget=budget - probes_used)
+        probes_used += fixed_exact.probes + fixed_exact.edges
+        if fixed_exact.plan is Some(fep) {
+          match fixed_cost_opt {
+            Some(fc) => if fep.cost < fc { fixed_cost_opt = Some(fep.cost) }
+            None => fixed_cost_opt = Some(fep.cost)
+          }
+        }
+      }
+      let saved = match fixed_cost_opt {
+        Some(fc) => Some(fc - final_cost)
+        None => None
+      }
+      {
+        status: "feasible",
+        order: order_ids,
+        fixed_cost: fixed_cost_opt,
+        best_cost: Some(final_cost),
+        saved_cost: saved,
+        evaluated_orders,
+        probes: probes_used,
+        plan: Some(final_plan),
+      }
+    }
   }
 }

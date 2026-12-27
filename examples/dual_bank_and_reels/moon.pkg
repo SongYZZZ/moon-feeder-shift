@@ -1,0 +1,7 @@
+import {
+  "SongYZZZ/moon-feeder-shift" @shift,
+}
+
+supported_targets = "+native+js+wasm-gc+wasm"
+
+pkgtype(kind: "executable")

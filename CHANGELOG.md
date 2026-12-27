@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 · 2026-12-27
+
+- **Dual-bank feeder-cart partitioning & checked-`Int64` reel splice scheduling (`bank_reel.mbt`)**: add `plan_bank_split` (enforcing physical non-straddling boundary `1..=left_slots` vs `left_slots+1..=slots` across detachable left/right carts, computing static core retention and per-bank action counts while keeping output plans directly verifiable against the original `Shift` via `verify`), `plan_reel_splices` & `decode_reel_input` (`schema = 1` reel stock & per-job component demand accounting with checked `Int64` arithmetic, mid-shift splice alerts, and combined changeover + splice grand-cost integration), `run_benchmark_suite`, new CLI subcommands `split-banks`, `reel-plan`, and `bench` (**17 CLI subcommands** total), and 7th 4-target runnable example `examples/dual_bank_and_reels`.
+- **Full `1..64`-job precedence sequencing & `Int64` KTNS overflow fix (`sequence.mbt`)**: add `sequence_shift` covering the full `1..64` job domain (exact Branch-and-Bound for `<= 12` jobs plus topological weighted-overlap construction and precedence-preserving swap/relocation local search over KTNS for `13..64` jobs and dense racks), wire CLI `sequence` to `sequence_shift`, and promote `ktns` eviction scoring arithmetic (`evict_score * 1000 + pressure_sum`) to `Int64` to eliminate 32-bit signed overflow at maximum feeder weights (`100,000`).
+- **4-target Debug & Release CI and expanded test suite**: add `bank_reel_test.mbt` (reaching **118/118** tests across `native`, `js`, `wasm-gc`, and `wasm` in both Debug and Release modes under `moonc v1.0.0-rc3+59b6157b9`), and add `docs/BENCHMARKS.md`, `SECURITY.md`, and `AI_USAGE.md`.
+
 ## 0.2.0 · 2026-12-26
 
 - **Pure-MoonBit OpenPnP XML & Pick-and-Place CSV ingestion (`import_bom.mbt`)**: add `parse_openpnp_board_xml` (with XML comment/CDATA/PI/entity handling, 32-level depth cap, and `DOCTYPE`/XXE rejection), `parse_pnp_csv` (supporting KiCad `F.Cu`/`B.Cu`, JLCPCB, and Altium CSV dialects with quoted fields and DNP/Fiducial filtering), EIA-481 `tape_mm_to_slot_width` (`8..56 mm` -> `1..5` slots), `build_shift_from_extracts` (with automatic `Top -> Bottom` board precedences), `encode_shift`, `decode_catalog`, and CLI `import-openpnp` / `import-csv`.

@@ -1,4 +1,4 @@
-"""Exercise the shipped executable and all operator-facing v0.2.0 workflows."""
+"""Exercise the shipped executable and all operator-facing v0.3.0 workflows."""
 import argparse
 import json
 from pathlib import Path
@@ -25,12 +25,13 @@ def run(exe, work):
     conflict = EXAMPLES / "conflict.json"
     plan_path = work / "plan.json"
 
-    assert invoke(exe, 0, "--version").stdout.strip() == "0.2.0"
-    assert invoke(exe, 0, "-V").stdout.strip() == "0.2.0"
+    assert invoke(exe, 0, "--version").stdout.strip() == "0.3.0"
+    assert invoke(exe, 0, "-V").stdout.strip() == "0.3.0"
     help_out = invoke(exe, 0, "-h").stdout
     for cmd in (
         "solve", "quick", "ktns", "greedy", "sequence", "repair",
-        "families", "verify", "sheet", "audit", "rack-map",
+        "families", "split-banks", "reel-plan", "bench",
+        "verify", "sheet", "audit", "rack-map",
         "diagnose", "import-openpnp", "import-csv",
     ):
         assert cmd in help_out, f"missing {cmd} in --help"
@@ -94,6 +95,40 @@ def run(exe, work):
     assert json.loads(invoke(exe, 0, "verify", short_run, fam_plan_path).stdout) == {
         "cost": fam_res["total_cost"]
     }
+
+    # Exercise dual-bank cart split, reel splice planning, and deterministic benchmark CLI
+    split_res = json.loads(invoke(exe, 0, "split-banks", short_run, "5").stdout)
+    assert split_res["status"] == "optimal" and split_res["left_slots"] == 5 and split_res["right_slots"] == 5
+    split_plan_path = work / "split-plan.json"
+    split_plan_path.write_text(
+        json.dumps({"schema": 1, **split_res["plan"]}), encoding="utf-8"
+    )
+    assert json.loads(invoke(exe, 0, "verify", short_run, split_plan_path).stdout) == {
+        "cost": split_res["split_cost"]
+    }
+
+    short_data = json.loads(short_run.read_text(encoding="utf-8"))
+    reels_doc = {
+        "schema": 1,
+        "reels": [
+            {"feeder": short_data["feeders"][0]["id"], "capacity": 100, "initial_remaining": 20, "splice_weight": 3},
+        ],
+        "demands": [
+            {
+                "job": j["id"],
+                "boards": 15,
+                "placements": [{"feeder": j["need"][0], "per_board": 2}],
+            }
+            for j in short_data["jobs"]
+        ],
+    }
+    reels_path = work / "reels.json"
+    reels_path.write_text(json.dumps(reels_doc), encoding="utf-8")
+    reel_res = json.loads(invoke(exe, 0, "reel-plan", short_run, plan_path, reels_path).stdout)
+    assert reel_res["changeover_cost"] == 27 and reel_res["grand_total_cost"] >= 27
+
+    bench_res = json.loads(invoke(exe, 0, "bench", "3").stdout)
+    assert bench_res["iterations"] == 3 and bench_res["total_verifications"] == 15 and "elapsed_ms" in bench_res
 
     # Exercise OpenPnP XML and KiCad/JLCPCB CSV ingestion -> solve -> verify pipeline
     openpnp_shift = work / "imported-openpnp.json"
@@ -166,7 +201,7 @@ def run(exe, work):
     plan_path.write_bytes(b" " * 1_048_577)
     assert json.loads(invoke(exe, 2, "solve", plan_path).stderr)["code"] == "input_error"
     assert json.loads(invoke(exe, 2, "solve", work).stderr)["code"] == "input_error"
-    print("CLI smoke passed: 14 commands, BOM import, sequence, repair, families, audit, replay, limits and errors")
+    print("CLI smoke passed: 17 commands, BOM import, sequence, repair, families, split-banks, reel-plan, bench, audit, replay, limits and errors")
 
 
 def main():

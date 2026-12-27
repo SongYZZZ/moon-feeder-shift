@@ -4,7 +4,7 @@ suberror Usage {
 }
 
 ///|
-const VERSION : String = "0.2.0"
+const VERSION : String = "0.3.0"
 
 ///|
 let help : String =
@@ -15,6 +15,9 @@ let help : String =
   #|  sequence SHIFT.json [PRECEDENCES.json|-] [BUDGET]
   #|  repair SHIFT.json PLAN.json FROM_STEP BLOCKED_CSV [BUDGET]
   #|  families SHIFT.json [BUDGET]
+  #|  split-banks SHIFT.json LEFT_SLOTS [BUDGET]
+  #|  reel-plan SHIFT.json PLAN.json REELS.json
+  #|  bench [ITERATIONS]
   #|  verify SHIFT.json PLAN.json
   #|  sheet SHIFT.json PLAN.json
   #|  audit SHIFT.json PLAN.json
@@ -182,12 +185,64 @@ async fn run(args : Array[String]) -> Int32 {
       } else {
         500000
       }
-      let out = @feeder_shift.optimize_sequence(s, precedences~, budget~)
+      let out = @feeder_shift.sequence_shift(s, precedences~, budget~)
       write(out.to_json())
       match out.plan {
         Some(_) => 0
         None => if out.status == "infeasible" { 1 } else { 3 }
       }
+    }
+    ["split-banks", path, left_tok] | ["split-banks", path, left_tok, _] => {
+      let s = @feeder_shift.decode_shift(read_json(path))
+      let left_slots = if s.slots < 2 {
+        raise Usage("split-banks requires a shift with at least 2 slots")
+      } else {
+        read_positive_int(left_tok, 1, s.slots - 1, "left_slots")
+      }
+      let budget = if args.length() == 4 {
+        read_budget(args[3])
+      } else {
+        500000
+      }
+      let out = @feeder_shift.plan_bank_split(s, left_slots, budget~)
+      write(out.to_json())
+      match out.plan {
+        Some(_) => 0
+        None => if out.status == "infeasible" { 1 } else { 3 }
+      }
+    }
+    ["reel-plan", path, plan_path, reels_path] => {
+      let s = @feeder_shift.decode_shift(read_json(path))
+      let p = @feeder_shift.decode_plan(read_json(plan_path))
+      let (reels, demands) = @feeder_shift.decode_reel_input(
+        read_json(reels_path),
+      )
+      let check = @feeder_shift.verify(s, p)
+      if check.finding is Some(_) {
+        write(check.to_json())
+        1
+      } else {
+        let out = @feeder_shift.plan_reel_splices(s, p, reels, demands)
+        write(out.to_json())
+        0
+      }
+    }
+    ["bench"] | ["bench", _] => {
+      let iterations = if args.length() == 2 {
+        read_positive_int(args[1], 1, 500, "iterations")
+      } else {
+        20
+      }
+      let t0 = @env.now()
+      let summary = @feeder_shift.run_benchmark_suite(iterations~)
+      let t1 = @env.now()
+      let elapsed_ms = if t1 >= t0 { (t1 - t0).to_int() } else { 0 }
+      let payload = summary.to_json()
+      if payload is Object(fields) {
+        fields["elapsed_ms"] = Json(elapsed_ms)
+      }
+      write(payload)
+      0
     }
     ["repair", path, plan_path, step_tok, blocked_tok]
     | ["repair", path, plan_path, step_tok, blocked_tok, _] => {

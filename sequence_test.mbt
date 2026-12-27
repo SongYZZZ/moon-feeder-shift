@@ -317,3 +317,90 @@ test "ktns solves dense 10-slot permutation rack where exact solve hits catalog 
   assert_eq(plan.cost, 36)
   assert_eq(@shift.verify(dense, plan).cost, Some(36))
 }
+
+///|
+test "ktns handles maximum valid weight 100000 without Int32 eviction score overflow" {
+  // Regression test for Int32 score overflow: at load=100000, unload=100000 across 10 jobs,
+  // evict_score * 1000 reaches ~2 * 10^11 (exceeding Int32::max_value = 2,147,483,647).
+  // Slot 1 holds HEAVY_SOON (needed at step 2), slot 2 is vacant. NEW_F must pick vacant slot 2!
+  let jobs : Array[@shift.Job] = [{ id: "step0", need: ["NEW_F"], }]
+  for k in 1..<10 {
+    jobs.push({ id: "step\{k}", need: ["HEAVY_SOON", "NEW_F"], })
+  }
+  let s : @shift.Shift = {
+    slots: 2,
+    blocked: [],
+    feeders: [
+      {
+        id: "HEAVY_SOON",
+        width: 1,
+        starts: [],
+        load: 100000,
+        unload: 100000,
+        locked: false,
+      },
+      {
+        id: "NEW_F",
+        width: 1,
+        starts: [],
+        load: 100000,
+        unload: 100000,
+        locked: false,
+      },
+    ],
+    initial: [1, 0],
+    jobs,
+  }
+  let res = @shift.ktns(s)
+  let plan = res.plan.unwrap()
+  assert_eq(@shift.verify(s, plan).cost, Some(100000))
+  assert_eq(plan.steps[0].positions, [1, 2])
+}
+
+///|
+test "sequence_shift scales across 16-job and 64-job upper-endpoint shifts with precedence DAGs" {
+  // 16-job alternating wide-feeder shift (>12 exact B&B threshold) with Top->Bottom precedences
+  let jobs16 : Array[@shift.Job] = []
+  let prec16 : Array[@shift.Precedence] = []
+  for b in 0..<8 {
+    let top = "B\{b}-Top"
+    let bot = "B\{b}-Bot"
+    let wide = if b % 2 == 0 { "WIDE_A" } else { "WIDE_B" }
+    jobs16.push({ id: top, need: ["R1", wide], })
+    jobs16.push({ id: bot, need: ["R1", "BOT_IC"], })
+    prec16.push({ before: top, after: bot, })
+  }
+  let s16 : @shift.Shift = { ..alternating_wide_shift(), jobs: jobs16, }
+  let out16 = @shift.sequence_shift(s16, precedences=prec16)
+  assert_eq(out16.status, "feasible")
+  let fixed16 = out16.fixed_cost.unwrap()
+  let best16 = out16.best_cost.unwrap()
+  assert_true(best16 < fixed16)
+  // Every Bi-Top must appear before Bi-Bot
+  let pos_map : Map[String, Int32] = Map([])
+  for idx, id in out16.order {
+    pos_map[id] = idx
+  }
+  for b in 0..<8 {
+    assert_true(pos_map["B\{b}-Top"] < pos_map["B\{b}-Bot"])
+  }
+  let reord16 = @shift.reorder_shift(s16, out16.order)
+  assert_eq(@shift.verify(reord16, out16.plan.unwrap()).cost, Some(best16))
+
+  // Closed-interval upper endpoint: 64 jobs (`JOB_LIMIT = 64`)
+  let jobs64 : Array[@shift.Job] = Array::makei(64, i => {
+    id: "J\{i}",
+    need: if i % 2 == 0 {
+      ["R1", "WIDE_A"]
+    } else {
+      ["R1", "WIDE_B"]
+    },
+  })
+  let prec64 : Array[@shift.Precedence] = [{ before: "J0", after: "J63", }]
+  let s64 : @shift.Shift = { ..alternating_wide_shift(), jobs: jobs64, }
+  let out64 = @shift.sequence_shift(s64, precedences=prec64, budget=300000)
+  assert_eq(out64.status, "feasible")
+  assert_true(out64.best_cost.unwrap() < out64.fixed_cost.unwrap())
+  let reord64 = @shift.reorder_shift(s64, out64.order)
+  assert_eq(@shift.verify(reord64, out64.plan.unwrap()).cost, out64.best_cost)
+}

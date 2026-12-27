@@ -23,6 +23,8 @@ pub fn decode_plan(String) -> Plan raise InputError
 
 pub fn decode_precedences(String) -> Array[Precedence] raise InputError
 
+pub fn decode_reel_input(String) -> (Array[ReelSpec], Array[JobDemand]) raise InputError
+
 pub fn decode_shift(String) -> Shift raise InputError
 
 pub fn diagnose(Shift, Int32, budget? : Int32) -> Diagnosis raise InputError
@@ -43,6 +45,10 @@ pub fn parse_openpnp_board_xml(String, String) -> Array[BoardExtract] raise Inpu
 
 pub fn parse_pnp_csv(String, String) -> Array[BoardExtract] raise InputError
 
+pub fn plan_bank_split(Shift, Int32, budget? : Int32) -> BankSplitReport raise InputError
+
+pub fn plan_reel_splices(Shift, Plan, Array[ReelSpec], Array[JobDemand]) -> ReelPlanReport raise InputError
+
 pub fn quick(Shift, budget? : Int32) -> Outcome raise InputError
 
 pub fn render_rack_ascii(Shift, Plan) -> String raise InputError
@@ -50,6 +56,10 @@ pub fn render_rack_ascii(Shift, Plan) -> String raise InputError
 pub fn reorder_shift(Shift, Array[String]) -> Shift raise InputError
 
 pub fn repair_plan(Shift, Plan, Int32, Array[Int32], budget? : Int32) -> RepairOutcome raise InputError
+
+pub fn run_benchmark_suite(iterations? : Int32) -> BenchmarkSummary raise InputError
+
+pub fn sequence_shift(Shift, precedences? : Array[Precedence], budget? : Int32) -> SequenceOutcome raise InputError
 
 pub fn solve(Shift, budget? : Int32) -> Outcome raise InputError
 
@@ -78,6 +88,39 @@ pub fn Action::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.Js
 pub fn Action::to_json(Self) -> @json.Json
 pub impl @json.FromJson for Action
 pub impl @json.ToJson for Action
+
+pub(all) struct BankSplitReport {
+  status : String
+  job : String
+  left_slots : Int32
+  right_slots : Int32
+  unsplit_cost : Int32?
+  split_cost : Int32?
+  boundary_penalty : Int32?
+  left_actions : Int32
+  right_actions : Int32
+  left_cost : Int32
+  right_cost : Int32
+  static_left_feeders : Array[String]
+  static_right_feeders : Array[String]
+  probes : Int32
+  plan : Plan?
+}
+pub fn BankSplitReport::to_json(Self) -> @json.Json
+pub impl @json.ToJson for BankSplitReport
+
+pub(all) struct BenchmarkSummary {
+  iterations : Int32
+  total_verifications : Int32
+  openpnp_optimal_cost : Int32
+  dense_ktns_cost : Int32
+  dag_16job_sequenced_cost : Int32
+  repair_cost : Int32
+  bank_split_cost : Int32
+  total_splices : Int32
+}
+pub fn BenchmarkSummary::to_json(Self) -> @json.Json
+pub impl @json.ToJson for BenchmarkSummary
 
 pub(all) struct BoardExtract {
   board : String
@@ -175,6 +218,18 @@ pub(all) struct FeederChurn {
 pub fn FeederChurn::to_json(Self) -> @json.Json
 pub impl @json.ToJson for FeederChurn
 
+pub(all) struct FeederReelSummary {
+  feeder : String
+  capacity : Int32
+  initial_remaining : Int32
+  consumed_parts : Int64
+  splices : Int32
+  splice_cost : Int32
+  ending_remaining : Int32
+}
+pub fn FeederReelSummary::to_json(Self) -> @json.Json
+pub impl @json.ToJson for FeederReelSummary
+
 pub(all) struct Finding {
   code : String
   step : Int32
@@ -193,6 +248,16 @@ pub fn Job::to_json(Self) -> @json.Json
 pub impl @json.FromJson for Job
 pub impl @json.ToJson for Job
 
+pub(all) struct JobDemand {
+  job : String
+  boards : Int32
+  placements : Array[PartDemand]
+}
+pub fn JobDemand::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn JobDemand::to_json(Self) -> @json.Json
+pub impl @json.FromJson for JobDemand
+pub impl @json.ToJson for JobDemand
+
 pub(all) struct Outcome {
   status : String
   job : String
@@ -203,6 +268,15 @@ pub(all) struct Outcome {
 }
 pub fn Outcome::to_json(Self) -> @json.Json
 pub impl @json.ToJson for Outcome
+
+pub(all) struct PartDemand {
+  feeder : String
+  per_board : Int32
+}
+pub fn PartDemand::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn PartDemand::to_json(Self) -> @json.Json
+pub impl @json.FromJson for PartDemand
+pub impl @json.ToJson for PartDemand
 
 pub(all) struct Plan {
   steps : Array[Step]
@@ -250,6 +324,30 @@ pub fn Precedence::to_json(Self) -> @json.Json
 pub impl @json.FromJson for Precedence
 pub impl @json.ToJson for Precedence
 
+pub(all) struct ReelPlanReport {
+  changeover_cost : Int32
+  total_splices : Int32
+  total_splice_cost : Int32
+  grand_total_cost : Int32
+  total_boards : Int64
+  total_placements : Int64
+  events : Array[SpliceEvent]
+  feeders : Array[FeederReelSummary]
+}
+pub fn ReelPlanReport::to_json(Self) -> @json.Json
+pub impl @json.ToJson for ReelPlanReport
+
+pub(all) struct ReelSpec {
+  feeder : String
+  capacity : Int32
+  initial_remaining : Int32
+  splice_weight : Int32
+}
+pub fn ReelSpec::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn ReelSpec::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ReelSpec
+pub impl @json.ToJson for ReelSpec
+
 pub(all) struct RepairOutcome {
   status : String
   from_step : Int32
@@ -289,6 +387,19 @@ pub fn Shift::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.Jso
 pub fn Shift::to_json(Self) -> @json.Json
 pub impl @json.FromJson for Shift
 pub impl @json.ToJson for Shift
+
+pub(all) struct SpliceEvent {
+  step : Int32
+  job : String
+  feeder : String
+  slot : Int32
+  trigger_board : Int32
+  splices_in_job : Int32
+  splice_cost : Int32
+  remaining_after_job : Int32
+}
+pub fn SpliceEvent::to_json(Self) -> @json.Json
+pub impl @json.ToJson for SpliceEvent
 
 pub(all) struct Step {
   job : String
